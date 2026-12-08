@@ -16,7 +16,7 @@
     }
   },
   "features": {
-    "callForSpeakers": false,
+    "callForSpeakers": true,
     "registration": false,
     "program": true,
     "speakers": true
@@ -160,6 +160,6 @@
   "links": {
     "tickets": null,
     "prospectus": "/files/CommunityDays-2026-Sponsor-Prospectus.pdf",
-    "callForSpeakers": null
+    "callForSpeakers": "https://sessionize.com/communitydays-kc-2027"
   }
 }

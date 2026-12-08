@@ -95,31 +95,60 @@ await page.getByRole('button', { name: 'Yes, discard' }).click();
 await waitAnnounce(/Draft discarded/);
 check(!(await refs())['admin-draft'], 'discarding removes the draft branch');
 
-// New year
+// New year, step 1: start 2027 as a draft next to the live year
 await page.locator('#f-ny-year').fill('2027');
-await page.getByRole('button', { name: /Archive 2026 and start/ }).click();
-const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Yes, start 2027' }).click()]);
-await waitAnnounce(/archived and the draft is set up for 2027/);
+await page.getByRole('button', { name: 'Start the new year as a draft' }).click();
+await page.getByRole('button', { name: 'Yes, start 2027' }).click();
+await waitAnnounce(/2027 is set up as a draft/);
+check(Boolean(await mockFile('drafts/2027/config.json', 'admin-draft')) && Boolean(await mockFile('drafts/2027/sessionize.json', 'admin-draft')), 'starting a draft year adds drafts/2027/ to the draft');
+check(JSON.parse(await mockFile('site.config.json', 'admin-draft')).event.year === 2026 && !(await mockFile('archive/2026/config.json', 'admin-draft')), 'and leaves the live year alone');
+check(JSON.parse(await mockFile('site.config.json', 'admin-next-year')).event.year === 2027 && Boolean(await mockFile('archive/2026/config.json', 'admin-next-year')), 'the year-preview branch shows the site after switching over');
+check((await page.locator('#sec-years').textContent()).includes('2027 draft'), 'Years section shows the 2027 draft');
+
+// Edit the draft year
+await page.getByRole('radio', { name: /2027/ }).check();
+await page.waitForSelector('.draft-year-note');
+check(!(await page.locator('#sec-team').count()) && !(await page.locator('#f-links-contactEmail').count()), 'shared settings are hidden while editing the draft year');
+check((await page.locator('#f-event-year').getAttribute('readonly')) !== null, 'the draft’s year can’t be changed');
+await page.addScriptTag({ content: axeSource });
+const axeDraft = await page.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
+check(axeDraft.violations.length === 0, `admin page in draft-year mode has no axe violations${axeDraft.violations.length ? `: ${axeDraft.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', ')}` : ''}`);
+await page.getByLabel('Tagline').fill('See you in 2027 (draft test)');
+await page.locator('#sec-event').getByRole('button', { name: 'Save to the 2027 draft' }).click();
+await waitAnnounce(/Saved to the 2027 draft/);
+const draftCfg = JSON.parse(await mockFile('drafts/2027/config.json', 'admin-draft'));
+check(draftCfg.event.tagline === 'See you in 2027 (draft test)' && !draftCfg.team && !draftCfg.nav, 'saving the draft year writes only its own settings');
+check(!(await mockFile('site.config.json', 'admin-draft')).includes('(draft test)'), 'the live year’s settings are untouched');
+check(JSON.parse(await mockFile('site.config.json', 'admin-next-year')).event.tagline === 'See you in 2027 (draft test)', 'the year preview is rebuilt after the save');
+check(await page.getByRole('radio', { name: /2027/ }).isChecked(), 'still editing 2027 after saving');
+
+// New year, step 2: switch over
+await page.getByRole('button', { name: 'Switch over to 2027' }).click();
+const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Yes, switch to 2027' }).click()]);
+await waitAnnounce(/2027 is the current year/);
 const dlPath = await dl.path();
 const dlBackup = JSON.parse(await readFile(dlPath, 'utf8'));
-check(dlBackup.type === 'communitydays-backup' && dlBackup.files['site.config.json'].event.year === 2026 && dlBackup.reason === 'Before starting 2027', `starting a new year downloads a backup first (${dl.suggestedFilename()})`);
-check((await page.locator('#sec-backups').textContent()).includes('Before starting 2027'), 'and saves it in the database');
+check(dlBackup.type === 'communitydays-backup' && dlBackup.files['site.config.json'].event.year === 2026 && Boolean(dlBackup.files['drafts/2027/config.json']) && dlBackup.reason === 'Before switching to 2027', `switching over downloads a backup first (${dl.suggestedFilename()})`);
+check((await page.locator('#sec-backups').textContent()).includes('Before switching to 2027'), 'and saves it in the database');
 const ny = JSON.parse(await mockFile('site.config.json', 'admin-draft'));
-check(ny.event.year === 2027 && ny.event.start === null && ny.sessionize.eventId === null && ny.features.registration === false, 'new year resets the config in the draft');
-check(Boolean(await mockFile('archive/2026/config.json', 'admin-draft')) && Boolean(await mockFile('archive/2026/sessionize.json', 'admin-draft')), 'new year archives 2026 in the draft');
-check((await page.locator('#sec-years').textContent()).includes('Current year: 2027'), 'page reloads showing 2027');
+check(ny.event.year === 2027 && ny.event.tagline === 'See you in 2027 (draft test)' && ny.sessionize.eventId === null && ny.features.registration === false && ny.team.length > 0, 'switching over makes the draft the current config, keeping organizers');
+check(Boolean(await mockFile('archive/2026/config.json', 'admin-draft')) && Boolean(await mockFile('archive/2026/sessionize.json', 'admin-draft')), 'switching over archives 2026 in the draft');
+check(!(await mockFile('drafts/2027/config.json', 'admin-draft')), 'and removes drafts/2027/');
+check(!(await refs())['admin-next-year'], 'and removes the year-preview branch');
+check((await page.locator('#sec-years').textContent()).includes('Live year: 2027'), 'page reloads showing 2027');
 
 // Backups: back up now, restore the pre-new-year backup, restore from a file, reject a bad file
 await page.getByRole('button', { name: 'Back up now' }).click();
 await waitAnnounce(/Backup #\d+ saved/);
 check((await page.locator('#sec-backups tbody tr').count()) >= 2, 'Back up now adds a backup to the list');
-const preNy = page.locator('#sec-backups tbody tr', { hasText: 'Before starting 2027' }).first();
+const preNy = page.locator('#sec-backups tbody tr', { hasText: 'Before switching to 2027' }).first();
 await preNy.getByRole('button', { name: /Restore to draft/ }).click();
 await page.getByRole('button', { name: 'Yes, restore to draft' }).click();
 await waitAnnounce(/Restored backup #\d+/);
 const restored = JSON.parse(await mockFile('site.config.json', 'admin-draft'));
-check(restored.event.year === 2026 && restored.sessionize.eventId === '295atto3', 'restoring the pre-new-year backup brings back the 2026 settings');
+check(restored.event.year === 2026 && restored.sessionize.eventId === '295atto3', 'restoring the pre-switch backup brings back the 2026 settings');
 check(!(await mockFile('archive/2026/config.json', 'admin-draft')), 'and removes the archive it created');
+check(Boolean(await mockFile('drafts/2027/config.json', 'admin-draft')) && Boolean((await refs())['admin-next-year']), 'and brings back the 2027 draft and its preview');
 check((await page.locator('#sec-backups').textContent()).includes('Before restoring backup'), 'restoring saves a backup of the replaced state first');
 await page.locator('#restore-file').setInputFiles(dlPath);
 await page.getByRole('button', { name: 'Yes, restore to draft' }).click();
@@ -132,6 +161,12 @@ check((await page.locator('#error-summary').textContent()).includes('isn’t a C
 await page.reload();
 await page.waitForSelector('#sec-event');
 
+// Delete a draft year (the restored backup brought one back)
+await page.getByRole('button', { name: 'Delete the 2027 draft' }).click();
+await page.getByRole('button', { name: 'Yes, delete the 2027 draft' }).click();
+await waitAnnounce(/Deleted the 2027 draft/);
+check(!(await mockFile('drafts/2027/config.json', 'admin-draft')) && !(await refs())['admin-next-year'], 'deleting the draft year removes drafts/2027/ and its preview');
+check(await page.getByRole('button', { name: 'Start the new year as a draft' }).isVisible(), 'and offers to start a new one');
 // Form submissions: send one of each form, then check the admin page lists, exports and marks them
 const stamp = Date.now().toString(36);
 const post = (name, body) => fetch(`${SITE}/api/${name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());

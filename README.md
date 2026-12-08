@@ -82,23 +82,27 @@ Each email's Reply-To is the person who asked, so replying goes straight to them
 
 ## Starting a new year
 
-From the admin page: **Years → Start a new year** (recommended). Or from GitHub: **Actions → Start new year → Run workflow**, enter the year (and dates if known). It opens a pull request; review `site.config.json` and merge. (One-time setting: Settings → Actions → General → allow GitHub Actions to create pull requests.)
+A new year is drafted next to the live one, then switched over when it's ready.
 
-From a terminal: `npm run new-year -- 2027` or `npm run new-year -- 2027 2027-06-03 2027-06-04`.
+1. **Start a draft.** Admin page: **Years → Start the new year as a draft**. This adds `drafts/<year>/config.json` and `drafts/<year>/sessionize.json`. The draft starts with call for speakers and registration off, no Sessionize event, sponsors emptied (tiers kept) and ticket deadlines moved forward a year. The live site doesn't change, and the current year can still be edited and published as usual.
+2. **Work on it.** Choose the new year under **Working on** at the top of the admin page. Organizers, the menu and contact emails are shared by every year, so they're only edited with the live year. After every change to the draft year, the admin rebuilds the `admin-next-year` branch (`ADMIN_YEAR_PREVIEW_BRANCH`): the draft branch with the switchover applied. Its preview shows the whole site as it will look in the new year. The branch is never merged.
+3. **Switch over.** **Years → Switch over to <year>** saves a backup, then (in the draft) archives the current year to `archive/<year>/` (served at `/<year>/`, old links redirect there), makes the draft the current `site.config.json` and Sessionize data, and removes `drafts/<year>/`. Check the preview, then publish.
 
-Either way the current year is archived to `archive/<year>/` and served at `/<year>/`, old talk and speaker links redirect there, and `site.config.json` is reset with the call for speakers and registration off. Then, as the year goes on, flip the switches in `site.config.json` (`features`): open the call for speakers, add dates, open registration, and set `sessionize.eventId` + run `npm run import:sessionize` once talks are selected. Until then the site shows last year's speakers and sponsors, clearly labelled.
+From a terminal: `npm run new-year -- 2027` (or `npm run new-year -- 2027 2027-06-03 2027-06-04`), edit `drafts/2027/config.json`, import its program with `npm run import:sessionize -- --year 2027`, then `npm run switch-year` (backs up to `backups/` first). From GitHub: **Actions → New year → Run workflow**, choose "Start a draft year" or "Switch over to the draft year"; each opens a pull request. (One-time setting: Settings → Actions → General → allow GitHub Actions to create pull requests.)
+
+The build checks the draft year's settings too, so a broken draft can't break the switchover later. Until the new year has speakers and sponsors, the site shows last year's, clearly labelled.
 
 ## Backups
 
-A backup is one JSON file holding `site.config.json`, `src/data/sessionize.json` and every `archive/<year>/` file. Starting a new year always takes one first.
+A backup is one JSON file holding `site.config.json`, `src/data/sessionize.json`, every `archive/<year>/` file and the draft year in `drafts/<year>/`, if there is one. Switching over to a new year (or deleting a draft year) always takes one first.
 
-- **Admin page → Backups:** **Back up now** saves a backup in the D1 `backups` table (the newest 50 are kept). Each row can be downloaded or restored. You can also restore from a downloaded file. Restoring writes to the draft, so you can preview it before publishing. It also takes a backup of what it replaces first. Starting a new year from the admin saves a database backup and downloads the same JSON to your computer.
-- **Terminal:** `npm run backup` (optionally `npm run backup -- "why"`) writes `backups/communitydays-backup-<time>.json`; `npm run new-year` does this automatically before changing anything. `npm run restore -- backups/<file>.json` checks the file, backs up the current state, then puts the files back. That includes removing archive years that aren't in the backup. Review with `git diff` and commit. `backups/` is git-ignored.
+- **Admin page → Backups:** **Back up now** saves a backup in the D1 `backups` table (the newest 50 are kept). Each row can be downloaded or restored. You can also restore from a downloaded file. Restoring writes to the draft, so you can preview it before publishing. It also takes a backup of what it replaces first. Switching over to a new year from the admin saves a database backup and downloads the same JSON to your computer.
+- **Terminal:** `npm run backup` (optionally `npm run backup -- "why"`) writes `backups/communitydays-backup-<time>.json`; `npm run switch-year` does this automatically before changing anything. `npm run restore -- backups/<file>.json` checks the file, backs up the current state, then puts the files back. That includes removing archive and draft years that aren't in the backup. Review with `git diff` and commit. `backups/` is git-ignored.
 - Form submissions in D1 aren't in these backups (download them as CSV from the admin's Form submissions page); use D1 Time Travel (`wrangler d1 time-travel restore`) for those.
 
 ## Checks on pull requests
 
-`.github/workflows/checks.yml` runs on every pull request and every push to `main`: it builds the site (which validates `site.config.json`), runs the WCAG 2.2 AA check on every page, and runs the admin end-to-end test. To make a failing check block merging, add a branch protection rule or ruleset for `main` that requires the **Checks** job.
+`.github/workflows/checks.yml` runs on every pull request and every push to `main`: it builds the site (which validates `site.config.json`), runs the unit tests and the WCAG 2.2 AA check on every page, and runs the admin end-to-end test. To make a failing check block merging, add a branch protection rule or ruleset for `main` that requires the **Checks** job.
 
 ## Develop
 

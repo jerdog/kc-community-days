@@ -1,4 +1,5 @@
-// Admin page: edits site.config.json through the /admin/api endpoints in worker/admin/routes.js.
+// Admin page: edits site.config.json (or the draft year, drafts/<year>/config.json) through the
+// /admin/api endpoints in worker/admin/routes.js.
 // The form is generated from SECTIONS below; every field has a visible label, optional help
 // text, and an error message tied to it (aria-describedby / aria-invalid).
 import { validateConfig, contrast, FEATURES } from '../lib/config-schema.js';
@@ -13,7 +14,7 @@ const SECTIONS = [
       f('text', 'event.name', 'Event name'),
       f('text', 'event.tagline', 'Tagline', { help: 'Shown under the event name on the homepage.' }),
       f('textarea', 'event.description', 'Description', { help: 'Used on the About page and in search results.' }),
-      f('number', 'event.year', 'Year', { min: 2000, max: 2100 }),
+      f('number', 'event.year', 'Year', { min: 2000, max: 2100, lockedInDraft: true }),
       f('date', 'event.start', 'First day', { help: 'Leave empty until dates are set; the site says “dates coming soon”.' }),
       f('date', 'event.end', 'Last day'),
       f('text', 'event.timezone', 'Time zone', { help: 'For example America/Chicago.' }),
@@ -38,8 +39,8 @@ const SECTIONS = [
       f('url', 'links.tickets', 'Ticket link', { help: 'Opens in a new tab from the ticket buttons.' }),
       f('url', 'links.callForSpeakers', 'Call-for-speakers link', { help: 'Your Sessionize call for speakers. Opens in a new tab.' }),
       f('url', 'links.prospectus', 'Sponsor prospectus', { help: 'A full link, or a path to a file on the site such as /files/prospectus.pdf.' }),
-      f('email', 'links.contactEmail', 'Contact email', { help: 'Shown in the footer of every page.' }),
-      f('email', 'links.conductEmail', 'Code of conduct email'),
+      f('email', 'links.contactEmail', 'Contact email', { help: 'Shown in the footer of every page.', shared: true }),
+      f('email', 'links.conductEmail', 'Code of conduct email', { shared: true }),
     ],
   },
   {
@@ -96,7 +97,7 @@ const SECTIONS = [
     ],
   },
   {
-    id: 'team', title: 'Organizers', fields: [
+    id: 'team', title: 'Organizers', shared: true, fields: [
       f('list', 'team', 'Organizers', {
         item: 'Organizer', title: (p) => p.name || 'New organizer', blank: () => ({ name: '', role: '', photo: '' }),
         fields: [f('text', 'name', 'Name'), f('text', 'role', 'Role'), f('image', 'photo', 'Photo', { kind: 'team' }), f('url', 'url', 'Profile link (optional)')],
@@ -104,7 +105,7 @@ const SECTIONS = [
     ],
   },
   {
-    id: 'nav', title: 'Main menu', fields: [
+    id: 'nav', title: 'Main menu', shared: true, fields: [
       f('list', 'nav', 'Menu links', {
         item: 'Link', title: (n) => n.label || 'New link', blank: () => ({ href: '/', label: '' }),
         fields: [f('text', 'label', 'Label'), f('text', 'href', 'Path', { help: 'For example /program/.' }), f('select', 'feature', 'Hide when this is turned off', { options: featureOptions })],
@@ -118,7 +119,12 @@ const SECTIONS = [
 // ---------------------------------------------------------------- state + helpers
 let state = null; // response of GET /admin/api/state
 let cfg = null; // config being edited
+let editing = null; // null: the live year; a number: the draft year (drafts/<year>/)
 let dirty = false;
+// Sections and fields for the year being edited. Settings shared by every year (organizers,
+// menu, contact emails) are only edited with the live year.
+const visibleSections = () => SECTIONS.filter((sec) => !(editing && sec.shared));
+const visibleFields = (fields) => fields.filter((fd) => !(editing && fd.shared));
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const idOf = (path) => `f-${path.replace(/[^a-zA-Z0-9]+/g, '-')}`;
@@ -153,7 +159,7 @@ function fieldHtml(fd, path, value) {
   const help = fd.help ? `<p class="help" id="${id}-help">${esc(fd.help)}</p>` : '';
   const desc = `${fd.help ? `${id}-help ` : ''}${id}-err`;
   const err = `<p class="field-err" id="${id}-err" hidden></p>`;
-  const common = `id="${id}" data-path="${esc(path)}" data-type="${fd.type}" aria-describedby="${desc}"`;
+  const common = `id="${id}" data-path="${esc(path)}" data-type="${fd.type}" aria-describedby="${desc}"${editing && fd.lockedInDraft ? ' readonly' : ''}`;
   switch (fd.type) {
     case 'bool':
       return `<div class="field check"><input type="checkbox" ${common} ${value ? 'checked' : ''}><label for="${id}">${esc(fd.label)}</label>${help}${err}</div>`;
@@ -210,33 +216,64 @@ function sectionHtml(sec) {
   if (sec.custom === 'program') inner = programHtml();
   else if (sec.custom === 'years') inner = yearsHtml();
   else if (sec.custom === 'backups') inner = backupsHtml();
-  else inner = sec.fields.map((fd) => fieldHtml(fd, fd.key, get(cfg, fd.key))).join('') + `<p><button type="submit" class="btn">Save to draft</button></p>`;
+  else inner = visibleFields(sec.fields).map((fd) => fieldHtml(fd, fd.key, get(cfg, fd.key))).join('') + `<p><button type="submit" class="btn">${editing ? `Save to the ${editing} draft` : 'Save to draft'}</button></p>`;
   return `<section class="admin-sec" id="sec-${sec.id}" aria-labelledby="sec-${sec.id}-h"><h2 id="sec-${sec.id}-h">${esc(sec.title)}</h2>${inner}</section>`;
 }
 
 function programHtml() {
-  const p = state.program;
+  const p = editing ? state.nextYear.program : state.program;
   const status = p?.eventId
     ? `Imported from Sessionize event <code>${esc(p.eventId)}</code>: ${p.speakers} speakers, ${p.sessions} sessions${p.importedAt ? `, on ${new Date(p.importedAt).toLocaleString()}` : ''}.`
-    : 'No program imported for this year yet.';
+    : `No program imported for ${editing ? `the ${editing} draft` : 'this year'} yet.`;
   return `<p>${status}</p>
     ${fieldHtml(f('text', 'sessionize.eventId', 'Sessionize event ID', { help: 'From Sessionize → API / Embed. Letters and numbers, like 295atto3. Set it once talks are selected.' }), 'sessionize.eventId', cfg.sessionize?.eventId)}
     <p class="btn-row"><button type="button" class="btn" id="import">Import from Sessionize</button></p>
     <p class="help">Importing replaces this year’s speakers and sessions in the draft. Saves any change to the event ID too.</p>`;
 }
 
+const newTab = (href, label) => `<a class="btn outline" href="${esc(href)}" target="_blank" rel="noopener">${label}<span aria-hidden="true" class="nt">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>`;
+
 function yearsHtml() {
-  const y = cfg.event.year;
-  return `<p>Current year: <strong>${y}</strong>.${state.archives.length ? ` Archived: ${state.archives.map((a) => `<a href="/${a}/" target="_blank" rel="noopener">${a}<span class="visually-hidden"> (opens in a new tab)</span></a>`).join(', ')}.` : ' No archived years yet.'}</p>
-    <h3>Start a new year</h3>
-    <p>First saves a backup (in the database, and downloaded to your computer as a JSON file). Then archives ${y} at <code>/${y}/</code> and resets the settings for the new year: call for speakers and registration off, no Sessionize event, sponsor lists emptied (tiers kept), ticket deadlines moved forward a year. Communities carry over. Like every change, it goes to the draft first.</p>
+  const y = state.config.event.year;
+  const next = state.nextYear;
+  const archived = state.archives.length
+    ? ` Archived: ${state.archives.map((a) => `<a href="/${a}/" target="_blank" rel="noopener">${a}<span class="visually-hidden"> (opens in a new tab)</span></a>`).join(', ')}.`
+    : ' No archived years yet.';
+  const head = `<p>Live year: <strong>${y}</strong>.${archived}</p>`;
+  if (!next) {
+    return `${head}
+    <h3>Start next year as a draft</h3>
+    <p>Sets up the new year next to ${y} without changing the live site. You can work on it for as long as you like, preview it, and keep editing ${y} in the meantime. It starts with call for speakers and registration off, no Sessionize event, sponsor lists emptied (tiers kept) and ticket deadlines moved forward a year. Communities carry over.</p>
     <div class="inline-fields">
       ${fieldHtml(f('number', 'ny.year', 'New year', { min: y + 1, max: 2100 }), 'ny.year', y + 1)}
       ${fieldHtml(f('date', 'ny.start', 'First day (optional)'), 'ny.start', '')}
       ${fieldHtml(f('date', 'ny.end', 'Last day (optional)'), 'ny.end', '')}
     </div>
-    <p class="btn-row"><button type="button" class="btn" id="new-year">Archive ${y} and start the new year</button></p>
+    <p class="btn-row"><button type="button" class="btn" id="next-year">Start the new year as a draft</button></p>
     <div id="ny-confirm" class="confirm" hidden></div>`;
+  }
+  const n = next.config.event;
+  const dates = n.start ? `${n.start} to ${n.end}` : 'dates not set yet';
+  return `${head}
+    <h3>${next.year} draft</h3>
+    <p><strong>${next.year}</strong> is being drafted (${esc(dates)}). It isn’t on the live site. Choose ${next.year} under “Working on” at the top to edit it.</p>
+    <p>The ${next.year} preview shows the whole site as it will look after switching over, with ${y} already archived at <code>/${y}/</code>. It includes unpublished changes and rebuilds about 2 minutes after each change to the ${next.year} draft.</p>
+    <p class="btn-row">${next.previewUrl ? newTab(next.previewUrl, `Open the ${next.year} preview`) : ''}<button type="button" class="btn outline" id="rebuild-preview">Rebuild preview</button></p>
+    <h3>Switch over to ${next.year}</h3>
+    <p>First saves a backup (in the database, and downloaded to your computer). Then, in the draft, archives ${y} at <code>/${y}/</code> and makes ${next.year} the live year. Nothing changes on the live site until you publish.</p>
+    <p class="btn-row"><button type="button" class="btn" id="switch-year">Switch over to ${next.year}</button><button type="button" class="btn outline danger" id="delete-next-year">Delete the ${next.year} draft</button></p>
+    <div id="ny-confirm" class="confirm" hidden></div>`;
+}
+
+function yearSwitchHtml() {
+  const next = state.nextYear;
+  if (!next) return '';
+  const opt = (value, label, sub) => `<label class="year-opt"><input type="radio" name="editing" value="${value}" ${String(editing ?? '') === value ? 'checked' : ''}> <span><strong>${label}</strong> <span class="sub">${sub}</span></span></label>`;
+  return `<fieldset class="year-switch"><legend>Working on</legend>
+    ${opt('', String(state.config.event.year), 'live site')}
+    ${opt(String(next.year), String(next.year), 'draft, not live yet')}
+  </fieldset>
+  ${editing ? `<p class="draft-year-note">You’re editing the <strong>${editing} draft</strong>. Organizers, the main menu and contact emails are shared by every year; edit them under ${state.config.event.year}.</p>` : ''}`;
 }
 
 function backupsHtml() {
@@ -287,8 +324,9 @@ function draftHtml() {
 function render() {
   $('#who').textContent = `Signed in as @${state.user.login}`;
   $('#draft').innerHTML = `<h2 id="draft-h" class="visually-hidden">Draft status</h2>${draftHtml()}`;
-  $('#toc').innerHTML = SECTIONS.map((s) => `<li><a href="#sec-${s.id}">${esc(s.title)}</a></li>`).join('');
-  $('#settings').innerHTML = SECTIONS.map(sectionHtml).join('');
+  $('#year-switch').innerHTML = yearSwitchHtml();
+  $('#toc').innerHTML = visibleSections().map((s) => `<li><a href="#sec-${s.id}">${esc(s.title)}</a></li>`).join('');
+  $('#settings').innerHTML = visibleSections().map(sectionHtml).join('');
 }
 
 // Re-render one list in place and move focus somewhere sensible.
@@ -351,7 +389,8 @@ function showErrors(errors, heading) {
 // ---------------------------------------------------------------- actions
 async function load(message) {
   state = await call('state');
-  cfg = structuredClone(state.config);
+  if (!state.nextYear || state.nextYear.year !== editing) editing = null;
+  cfg = structuredClone(editing ? state.nextYear.config : state.config);
   dirty = false;
   render();
   if (message) announce(message);
@@ -363,7 +402,7 @@ async function save() {
   clearErrors();
   announce('Saving…');
   try {
-    const r = await call('config', { method: 'PUT', body: { config: cfg, head: state.head } });
+    const r = await call('config', { method: 'PUT', body: { config: cfg, head: state.head, year: editing } });
     await load(r.message);
   } catch (e) {
     if (e.errors) showErrors(e.errors, e.message);
@@ -437,7 +476,7 @@ async function importSessionize() {
       Object.assign(bios, (await call('import/bios', { method: 'POST', body: { eventId, ids: ids.slice(i, i + 40) } })).bios);
     }
     announce('Saving the program to the draft…');
-    const r = await call('import/save', { method: 'POST', body: { eventId, overview, bios, head: state.head } });
+    const r = await call('import/save', { method: 'POST', body: { eventId, overview, bios, head: state.head, year: editing } });
     await load(r.message);
   } catch (e) {
     announce(e.message, true);
@@ -533,11 +572,24 @@ form.addEventListener('click', (e) => {
   else if (b.dataset.restoreId) {
     confirmBox('restore-confirm', `Restore backup #${b.dataset.restoreId} into the draft? The current state is backed up first, and nothing goes live until you publish.`, 'Yes, restore to draft', () => action(`backups/${b.dataset.restoreId}/restore`, {}, 'Restoring…'));
   }
-  else if (b.id === 'new-year') {
+  else if (b.id === 'next-year') {
     const year = Number($(`#${idOf('ny.year')}`).value);
     const start = $(`#${idOf('ny.start')}`).value || null;
     const end = $(`#${idOf('ny.end')}`).value || null;
-    confirmBox('ny-confirm', `Archive ${cfg.event.year} and set up ${year} in the draft? You can check the preview before publishing.`, `Yes, start ${year}`, () => action('new-year', { year, start, end }, `Archiving ${cfg.event.year} and setting up ${year}…`));
+    confirmBox('ny-confirm', `Start ${year} as a draft? The live site keeps showing ${state.config.event.year}.`, `Yes, start ${year}`, () => action('next-year', { year, start, end }, `Setting up ${year}…`));
+  } else if (b.id === 'rebuild-preview') action('next-year/preview', {}, 'Rebuilding the preview…');
+  else if (b.id === 'switch-year') {
+    const { year } = state.nextYear;
+    confirmBox('ny-confirm', `Switch over to ${year}? A backup is saved first. Then, in the draft, ${state.config.event.year} is archived and ${year} becomes the live year. Nothing goes live until you publish.`, `Yes, switch to ${year}`, async () => {
+      editing = null;
+      await action('switch-year', { year }, `Archiving ${state.config.event.year} and switching to ${year}…`);
+    });
+  } else if (b.id === 'delete-next-year') {
+    const { year } = state.nextYear;
+    confirmBox('ny-confirm', `Delete the ${year} draft and everything entered for it? A backup is saved first.`, `Yes, delete the ${year} draft`, async () => {
+      editing = null;
+      await action('next-year/delete', { year }, `Deleting the ${year} draft…`);
+    });
   }
 });
 function findListField(path) {
@@ -558,6 +610,20 @@ document.addEventListener('click', (e) => {
   if (!b) return;
   if (b.id === 'publish') confirmBox('draft-confirm', `Publish ${state.draft.ahead} change${state.draft.ahead === 1 ? '' : 's'} to the live site? It updates about 2 minutes later.`, 'Yes, publish', () => action('publish', {}, 'Publishing…'));
   if (b.id === 'discard') confirmBox('draft-confirm', 'Discard every unpublished change in the draft? This can’t be undone.', 'Yes, discard', () => action('discard', {}, 'Discarding…'));
+});
+$('#year-switch').addEventListener('change', (e) => {
+  if (e.target.name !== 'editing') return;
+  if (dirty) {
+    e.target.checked = false;
+    $(`#year-switch input[value="${editing ?? ''}"]`).checked = true;
+    return announce('You have unsaved changes. Save them first, or reload the page to drop them.', true);
+  }
+  editing = e.target.value ? Number(e.target.value) : null;
+  cfg = structuredClone(editing ? state.nextYear.config : state.config);
+  clearErrors();
+  render();
+  $('#year-switch input:checked')?.focus();
+  announce(editing ? `Now editing the ${editing} draft.` : `Now editing ${state.config.event.year}, the live year.`);
 });
 window.addEventListener('beforeunload', (e) => {
   if (dirty) e.preventDefault();

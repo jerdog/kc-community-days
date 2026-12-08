@@ -30,6 +30,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Build (also validates site.config.json)
         run: npm run build
+      - name: Unit tests
+        run: npm run test:unit
       - name: Accessibility (WCAG 2.2 AA, every page)
         run: node tests/a11y.mjs
       - name: Sponsor inquiry email

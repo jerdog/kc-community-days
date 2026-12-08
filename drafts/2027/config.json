@@ -1,0 +1,165 @@
+{
+  "event": {
+    "name": "CommunityDays KC",
+    "tagline": "Kansas City's meetups, under one roof.",
+    "description": "CommunityDays KC is a two-day event celebrating the strength and diversity of Kansas City's tech community. It brings the city's meetup groups together to collaborate on content and build community.",
+    "year": 2027,
+    "start": "2027-05-20",
+    "end": "2027-05-21",
+    "timezone": "America/Chicago",
+    "venue": {
+      "host": "Lifted Logic",
+      "name": "Bel Air Building",
+      "street": "5600 W 95th St",
+      "city": "Overland Park, KS",
+      "mapUrl": "https://maps.google.com/?q=5600+W+95th+St,+Overland+Park,+KS"
+    }
+  },
+  "features": {
+    "callForSpeakers": false,
+    "registration": false,
+    "program": true,
+    "speakers": true
+  },
+  "homepage": {
+    "mode": "auto"
+  },
+  "sessionize": {
+    "eventId": null
+  },
+  "tickets": {
+    "note": "One badge covers both days and every room.",
+    "tiers": [
+      {
+        "name": "Early-bird",
+        "price": 60,
+        "until": "2027-04-27"
+      },
+      {
+        "name": "Full price",
+        "price": 100
+      }
+    ]
+  },
+  "lineup": {
+    "order": "talks",
+    "featured": [],
+    "mobileCount": 5
+  },
+  "communities": [
+    {
+      "name": "Agile KC",
+      "slug": "agile-kc",
+      "tag": "Agile KC",
+      "color": "#00687a"
+    },
+    {
+      "name": "Data Science KC",
+      "slug": "data-science-kc",
+      "tag": "Data Science KC",
+      "color": "#0b6e4f",
+      "url": "https://datasciencekc.org/",
+      "logo": "/images/groups/data-science-kc.webp"
+    },
+    {
+      "name": "DevOpsDays KC",
+      "slug": "devopsdays-kc",
+      "tag": "DevOpsDays KC",
+      "color": "#b3261e",
+      "url": "https://www.meetup.com/devops-kansas-city/",
+      "logo": "/images/groups/devopsdays-kc.webp"
+    },
+    {
+      "name": "GDG KC",
+      "slug": "gdg-kc",
+      "tag": "GDG KC",
+      "color": "#4d5e10"
+    },
+    {
+      "name": "Global AI KC",
+      "slug": "global-ai-kc",
+      "tag": "Global AI KC",
+      "color": "#1d5bb8",
+      "url": "https://globalai.community/chapters/kansas-city/",
+      "logo": "/images/groups/global-ai-kc.webp"
+    },
+    {
+      "name": "IIBA Kansas City",
+      "slug": "iiba-kc",
+      "tag": "IIBA Kansas City",
+      "color": "#8e1f5f"
+    },
+    {
+      "name": "KC AI Club",
+      "slug": "kc-ai-club",
+      "tag": "KC AI Club",
+      "color": "#3b4a6b"
+    },
+    {
+      "name": "KC Data Professionals",
+      "slug": "kc-data-professionals",
+      "tag": "KC Data Professionals",
+      "color": "#2e6b30",
+      "url": "https://kcdataprofessionals.org/",
+      "logo": "/images/groups/kc-data-professionals.webp"
+    },
+    {
+      "name": "KC Postgres",
+      "slug": "kc-postgres",
+      "tag": "KC Postgres",
+      "color": "#6d4c2f",
+      "url": "https://www.meetup.com/kansas-city-postgres-user-group/",
+      "logo": "/images/groups/kc-postgres.png"
+    },
+    {
+      "name": "KC Tech Enthusiasts",
+      "slug": "kc-tech-enthusiasts",
+      "tag": "KC Tech Enthusiasts",
+      "color": "#7a4a8c",
+      "url": "https://kctechenthusiasts.com/",
+      "logo": "/images/groups/kc-tech-enthusiasts.png"
+    },
+    {
+      "name": "KCDNUG",
+      "slug": "kcdnug",
+      "tag": "KCDNUG",
+      "color": "#5b2a9e"
+    },
+    {
+      "name": "KCJUG",
+      "fullName": "Kansas City Java Users Group",
+      "slug": "kcjug",
+      "tag": "KCJUG",
+      "color": "#a34700",
+      "url": "https://www.meetup.com/kansascityjug",
+      "logo": "/images/groups/kcjug.png"
+    }
+  ],
+  "sponsors": [
+    {
+      "tier": "Gold",
+      "badge": "GOLD SPONSOR",
+      "gold": true,
+      "ribbon": "#7a5a00",
+      "hero": true,
+      "items": []
+    },
+    {
+      "tier": "Bronze",
+      "badge": "BRONZE SPONSOR",
+      "ribbon": "#8a4b20",
+      "items": []
+    },
+    {
+      "tier": "Community partner",
+      "badge": "PARTNER",
+      "ribbon": "#303086",
+      "items": []
+    }
+  ],
+  "links": {
+    "tickets": null,
+    "prospectus": "/files/CommunityDays-2026-Sponsor-Prospectus.pdf",
+    "callForSpeakers": null
+  }
+}

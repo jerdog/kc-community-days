@@ -1,0 +1,36 @@
+# Checks every pull request (and every push to main): the site builds with a valid
+# site.config.json, every page passes the WCAG 2.2 AA check at 1280px and 320px, and
+# the admin page works end to end against a mock GitHub.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Build (also validates site.config.json)
+        run: npm run build
+      - name: Accessibility (WCAG 2.2 AA, every page)
+        run: node tests/a11y.mjs
+      - name: Admin end-to-end
+        run: npm run test:admin:ci

@@ -20,7 +20,8 @@
     "new-year": "node scripts/new-year.mjs",
     "test:admin": "node tests/admin-e2e.mjs",
     "backup": "node scripts/backup.mjs",
-    "restore": "node scripts/restore.mjs"
+    "restore": "node scripts/restore.mjs",
+    "test:admin:ci": "node tests/run-admin-e2e.mjs"
   },
   "devDependencies": {
     "astro": "^7.4.12",

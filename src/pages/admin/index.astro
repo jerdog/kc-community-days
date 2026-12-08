@@ -1,7 +1,7 @@
 ---
 import Admin from '../../layouts/Admin.astro';
 ---
-<Admin title="Site settings">
+<Admin title="Site settings" nav="settings">
   <form slot="user" class="admin-user" method="post" action="/admin/logout">
     <span id="who" class="admin-who"></span>
     <button class="btn outline small" type="submit">Sign out</button>

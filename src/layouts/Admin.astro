@@ -2,7 +2,12 @@
 // Layout for /admin pages: not indexed, no public navigation.
 import '../styles/site.css';
 import '../styles/admin.css';
-const { title } = Astro.props;
+// nav: which admin page this is ('settings' | 'submissions'); leave out on the sign-in page.
+const { title, nav } = Astro.props;
+const links = [
+  { id: 'settings', href: '/admin/', label: 'Site settings' },
+  { id: 'submissions', href: '/admin/submissions/', label: 'Form submissions' },
+];
 ---
 <!doctype html>
 <html lang="en">
@@ -21,6 +26,11 @@ const { title } = Astro.props;
     <header class="site-top on-dark">
       <div class="in admin-top">
         <a class="mark" href="/admin/">CommunityDays KC <span class="admin-tag">Admin</span></a>
+        {nav && (
+          <nav class="admin-nav" aria-label="Admin">
+            <ul>{links.map((l) => <li><a href={l.href} aria-current={l.id === nav ? 'page' : undefined}>{l.label}</a></li>)}</ul>
+          </nav>
+        )}
         <slot name="user" />
       </div>
     </header>

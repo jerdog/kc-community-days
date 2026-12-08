@@ -49,6 +49,10 @@
       }
     ]
   }
+  // Optional: email organizers about each new sponsor inquiry (README, "Sponsor inquiry
+  // emails"). Needs a sending domain onboarded to Cloudflare Email Service first. Then
+  // uncomment this and set SPONSOR_ALERT_TO and SPONSOR_ALERT_FROM in the dashboard.
+  // "send_email": [{ "name": "SPONSOR_ALERT" }],
   // Once ready to cut over from Squarespace:
   // "routes": [
   //   { "pattern": "communitydays.info", "custom_domain": true },

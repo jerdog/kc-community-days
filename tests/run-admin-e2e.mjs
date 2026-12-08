@@ -25,7 +25,7 @@ if (!existsSync('dist/index.html')) {
 
 const children = [];
 const start = (cmd, args, label) => {
-  const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } });
+  const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } });
   let log = '';
   child.stdout.on('data', (d) => (log += d));
   child.stderr.on('data', (d) => (log += d));
@@ -70,7 +70,12 @@ try {
 } catch (e) {
   console.error(e.message);
 } finally {
-  for (const c of children) c.kill('SIGTERM');
+  // Each server runs in its own process group; stop the whole group (wrangler starts workerd).
+  for (const c of children) {
+    try {
+      process.kill(-c.pid, 'SIGTERM');
+    } catch {}
+  }
   if (previousVars == null) await rm('.dev.vars', { force: true });
   else await writeFile('.dev.vars', previousVars);
 }

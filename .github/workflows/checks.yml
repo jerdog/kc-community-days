@@ -32,5 +32,7 @@ jobs:
         run: npm run build
       - name: Accessibility (WCAG 2.2 AA, every page)
         run: node tests/a11y.mjs
+      - name: Sponsor inquiry email
+        run: node tests/sponsor-alert.mjs
       - name: Admin end-to-end
         run: npm run test:admin:ci

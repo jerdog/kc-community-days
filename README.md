@@ -65,6 +65,21 @@ GITHUB_API=http://localhost:9999
 GITHUB_WEB=http://localhost:9999
 ```
 
+## Form submissions (`/admin/submissions/`)
+
+Sponsor inquiries, "Stay informed" signups and feedback are saved in the D1 database. The admin's **Form submissions** page (linked in the admin header) lists them newest first, with a **Download CSV** for each (feedback can be filtered by event year). Sponsor inquiries can be marked **handled** once someone has replied, so nobody answers twice. These rows aren't in GitHub, drafts or backups; to restore them, use D1 Time Travel (see Backups). CSV cells that a spreadsheet would treat as a formula are prefixed with `'`.
+
+### Sponsor inquiry emails (optional)
+
+The site can email organizers when a sponsor inquiry comes in, using [Cloudflare Email Service](https://developers.cloudflare.com/email-service/). It stays off until all of this is set up, and a failed email never loses an inquiry (it's saved first and shows in the admin).
+
+1. The sending domain must use Cloudflare DNS (for example `communitydays.info` after the move from Squarespace). Onboard it in the dashboard: **Compute → Email Service → Email Sending → Onboard Domain**.
+2. On the Workers Free plan, mail only goes to verified destination addresses: add each organizer address under **Email Service → Destination addresses** and confirm it. The Paid plan can send anywhere.
+3. Uncomment the `send_email` binding (`SPONSOR_ALERT`) in `wrangler.jsonc`.
+4. In **Workers & Pages → communitydays → Settings → Variables and Secrets**, add Text variables `SPONSOR_ALERT_TO` (comma-separated organizer emails) and `SPONSOR_ALERT_FROM` (an address on the onboarded domain, e.g. `noreply@communitydays.info`).
+
+Each email's Reply-To is the person who asked, so replying goes straight to them, and it links to the admin page to mark the inquiry handled.
+
 ## Starting a new year
 
 From the admin page: **Years → Start a new year** (recommended). Or from GitHub: **Actions → Start new year → Run workflow**, enter the year (and dates if known). It opens a pull request; review `site.config.json` and merge. (One-time setting: Settings → Actions → General → allow GitHub Actions to create pull requests.)
@@ -79,7 +94,7 @@ A backup is one JSON file holding `site.config.json`, `src/data/sessionize.json`
 
 - **Admin page → Backups:** **Back up now** saves a backup in the D1 `backups` table (the newest 50 are kept). Each row can be downloaded or restored. You can also restore from a downloaded file. Restoring writes to the draft, so you can preview it before publishing. It also takes a backup of what it replaces first. Starting a new year from the admin saves a database backup and downloads the same JSON to your computer.
 - **Terminal:** `npm run backup` (optionally `npm run backup -- "why"`) writes `backups/communitydays-backup-<time>.json`; `npm run new-year` does this automatically before changing anything. `npm run restore -- backups/<file>.json` checks the file, backs up the current state, then puts the files back. That includes removing archive years that aren't in the backup. Review with `git diff` and commit. `backups/` is git-ignored.
-- Form submissions in D1 aren't in these backups; use D1 Time Travel (`wrangler d1 time-travel restore`) for those.
+- Form submissions in D1 aren't in these backups (download them as CSV from the admin's Form submissions page); use D1 Time Travel (`wrangler d1 time-travel restore`) for those.
 
 ## Checks on pull requests
 

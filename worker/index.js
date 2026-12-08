@@ -37,6 +37,37 @@ async function readBody(request) {
   return data;
 }
 
+// Optional email to organizers about each new sponsor inquiry, sent with Cloudflare Email
+// Service. Off until the SPONSOR_ALERT send_email binding and the SPONSOR_ALERT_TO /
+// SPONSOR_ALERT_FROM variables exist (see README, "Sponsor inquiry emails"). A failed
+// email never fails the form: the inquiry is already saved and shows in the admin.
+export async function sendSponsorAlert(env, inquiry) {
+  const to = String(env.SPONSOR_ALERT_TO || '').split(/[\s,]+/).filter(Boolean);
+  if (!env.SPONSOR_ALERT || !to.length || !env.SPONSOR_ALERT_FROM) return false;
+  const admin = env.ADMIN_ORIGIN ? `${env.ADMIN_ORIGIN}/admin/submissions/#sub-sponsor-inquiries` : null;
+  const lines = [
+    `${inquiry.name} from ${inquiry.company} asked about sponsoring CommunityDays KC.`,
+    '',
+    `Name: ${inquiry.name}`,
+    `Company: ${inquiry.company}`,
+    `Email: ${inquiry.email}`,
+    inquiry.phone ? `Phone: ${inquiry.phone}` : null,
+    '',
+    inquiry.message ? `Message:\n${inquiry.message}` : 'No message.',
+    '',
+    'Reply to this email to answer them directly.',
+    admin ? `Mark it handled in the admin so nobody answers twice: ${admin}` : null,
+  ].filter((l) => l !== null);
+  await env.SPONSOR_ALERT.send({
+    to,
+    from: { email: env.SPONSOR_ALERT_FROM, name: 'CommunityDays KC site' },
+    replyTo: { email: inquiry.email, name: inquiry.name },
+    subject: `Sponsor inquiry: ${inquiry.company}`.replace(/[\r\n]+/g, ' ').slice(0, 150),
+    text: lines.join('\n'),
+  });
+  return true;
+}
+
 const handlers = {
   // Stay Informed
   async subscribe(data, env) {
@@ -49,18 +80,21 @@ const handlers = {
   },
 
   // Sponsors page inquiry
-  async 'sponsor-inquiry'(data, env) {
+  async 'sponsor-inquiry'(data, env, ctx) {
     const name = clean(data.name, 200);
     const email = clean(data.email, 254);
     const company = clean(data.company, 200);
     if (!name || !company || !EMAIL_RE.test(email)) {
       return json({ error: 'Name, company and a valid email are required.' }, 400);
     }
+    const inquiry = { name, email, company, phone: clean(data.phone, 40) || null, message: clean(data.message) || null };
     await env.DB.prepare(
       'INSERT INTO sponsor_inquiries (name, email, company, phone, message) VALUES (?, ?, ?, ?, ?)'
     )
-      .bind(name, email, company, clean(data.phone, 40) || null, clean(data.message) || null)
+      .bind(inquiry.name, inquiry.email, inquiry.company, inquiry.phone, inquiry.message)
       .run();
+    const alert = sendSponsorAlert(env, inquiry).catch((err) => console.error('sponsor alert email failed', err?.code || '', err));
+    if (ctx?.waitUntil) ctx.waitUntil(alert);
     return json({ ok: true, message: 'Thanks! An organizer will reach out with sponsorship details.' });
   },
 
@@ -90,7 +124,7 @@ const handlers = {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (/^\/admin(\/|$)/.test(new URL(request.url).pathname)) return handleAdmin(request, env);
     const { pathname } = new URL(request.url);
     const name = pathname.replace(/^\/api\//, '').replace(/\/$/, '');
@@ -109,7 +143,7 @@ export default {
     if (clean(data.website)) return json({ ok: true, message: 'Thanks!' });
 
     try {
-      const res = await handler(data, env);
+      const res = await handler(data, env, ctx);
       // Plain HTML form posts (JavaScript off) get a readable page instead of JSON.
       if (!(request.headers.get('content-type') || '').includes('application/json')) {
         const body = await res.json();

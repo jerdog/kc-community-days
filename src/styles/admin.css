@@ -65,3 +65,20 @@ html:has(body.admin) { scroll-padding-top: 24px; scroll-padding-bottom: 24px }
 .backups { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 15px }
 .backups th { text-align: left; font-size: 14px; color: var(--sub); padding: 0 12px 8px 0 }
 .backups td { padding: 10px 12px 10px 0; border-top: 1px solid var(--rule); vertical-align: top }
+
+/* Admin page links in the header */
+.admin-nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 20px }
+.admin-nav a { color: var(--white); display: inline-block; padding-block: 6px; font-weight: 700; text-underline-offset: 4px }
+.admin-nav a:not([aria-current]) { text-decoration: none }
+.admin-nav a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--gold) }
+.admin-nav a:hover { text-decoration: underline }
+
+/* Form submissions */
+.subs { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 15px }
+.subs th { text-align: left; font-size: 14px; color: var(--sub); padding: 0 12px 8px 0; white-space: nowrap }
+.subs td { padding: 10px 12px 10px 0; border-top: 1px solid var(--rule); vertical-align: top }
+.subs td.long { white-space: pre-wrap; min-width: 16em; max-width: 32em }
+.subs td a { display: inline-block; padding-block: 2px }
+.subs tr.is-handled td { color: var(--sub) }
+.subs-tools { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end }
+.subs-tools .field select { width: auto }

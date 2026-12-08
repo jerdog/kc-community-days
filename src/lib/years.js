@@ -3,6 +3,7 @@ import config from '../../site.config.json';
 import raw from '../data/sessionize.json';
 import { makeYear } from './year.js';
 import { validateConfig } from './config-schema.js';
+import { withShared } from './new-year.js';
 
 // Stop the build with a readable message if a config is invalid.
 function check(cfg, file, opts) {
@@ -29,6 +30,12 @@ export const archives = Object.entries(archiveConfigs)
   })
   .filter((a) => a.year !== current.year)
   .sort((a, b) => b.year - a.year);
+
+// A draft year (drafts/<year>/) isn't shown, but stop the build if it's invalid so it can't
+// break the switchover later.
+for (const [path, draft] of Object.entries(import.meta.glob('../../drafts/*/config.json', { eager: true, import: 'default' }))) {
+  check(withShared(config, draft), path.replace('../../', ''));
+}
 
 // The most recent past year: used when the current year has no speakers or sponsors yet.
 export const previous = archives[0] || null;

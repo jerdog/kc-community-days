@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // npm run restore -- <backup.json>
-// Writes the backup's files back (site.config.json, Sessionize data, archives) and removes
-// archived years the backup doesn't have. Backs up the current state first.
+// Writes the backup's files back (site.config.json, Sessionize data, archives, draft year) and
+// removes archived and draft years the backup doesn't have. Backs up the current state first.
 import { readFile, readdir, rm, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
-import { checkBackup, summary } from '../src/lib/backup.js';
+import { checkBackup, summary, YEAR_DIRS } from '../src/lib/backup.js';
 import { writeLocalBackup, root } from './lib/local-backup.mjs';
 
 const file = process.argv[2];
@@ -21,10 +21,12 @@ if (problems.length) {
 const safety = await writeLocalBackup(`Before restoring ${file}`);
 console.log(`Saved the current state first → ${safety.path}`);
 
-const keepYears = new Set(Object.keys(backup.files).filter((p) => p.startsWith('archive/')).map((p) => p.split('/')[1]));
-for (const y of (await readdir(resolve(root, 'archive')).catch(() => [])).filter((d) => /^\d{4}$/.test(d) && !keepYears.has(d))) {
-  await rm(resolve(root, 'archive', y), { recursive: true });
-  console.log(`Removed archive/${y}/ (not in the backup)`);
+for (const dir of YEAR_DIRS) {
+  const keep = new Set(Object.keys(backup.files).filter((p) => p.startsWith(`${dir}/`)).map((p) => p.split('/')[1]));
+  for (const y of (await readdir(resolve(root, dir)).catch(() => [])).filter((d) => /^\d{4}$/.test(d) && !keep.has(d))) {
+    await rm(resolve(root, dir, y), { recursive: true });
+    console.log(`Removed ${dir}/${y}/ (not in the backup)`);
+  }
 }
 for (const [p, value] of Object.entries(backup.files)) {
   await mkdir(dirname(resolve(root, p)), { recursive: true });

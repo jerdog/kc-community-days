@@ -8,11 +8,16 @@
 //
 // Changes are saved to ADMIN_DRAFT_BRANCH (which Workers Builds turns into a preview),
 // then "Publish" merges the draft into ADMIN_BRANCH (main), which deploys the site.
+//
+// New years: "Start a draft year" adds drafts/<year>/ (not shown on the live site). Edits to
+// it go through the same draft → publish flow. After every change to it, ADMIN_YEAR_PREVIEW_BRANCH
+// is rebuilt as the draft branch + the switchover applied, so its preview shows the whole site
+// as it will look in the new year. "Switch over" makes that change for real (in the draft).
 import { seal, unseal, readCookie, cookie } from './session.js';
 import { github, GitHubError } from './github.js';
 import { setupPage } from './page.js';
 import { validateConfig } from '../../src/lib/config-schema.js';
-import { startNewYear, toJson } from '../../src/lib/new-year.js';
+import { startDraftYear, switchYear, yearPart, withShared, toJson, draftConfigPath, draftDataPath } from '../../src/lib/new-year.js';
 import { fetchOverview, fetchBios, assemble } from '../../src/lib/sessionize-import.js';
 import { checkBackup, backupFileName, summary } from '../../src/lib/backup.js';
 import { saveBackup, listBackups, getBackup, filesAt } from './backups.js';
@@ -35,6 +40,7 @@ function settings(env) {
   return {
     branch: env.ADMIN_BRANCH || 'main',
     draft: env.ADMIN_DRAFT_BRANCH || 'admin-draft',
+    yearPreview: env.ADMIN_YEAR_PREVIEW_BRANCH || 'admin-next-year',
     previewUrl: (branch) => (env.PREVIEW_URL_TEMPLATE || '').replace('{branch}', branch.toLowerCase().replace(/[^a-z0-9]+/g, '-')),
   };
 }
@@ -166,13 +172,48 @@ async function api(request, env, url, path, session) {
     const text = await gh.readText(file, ref);
     return text ? JSON.parse(text) : null;
   };
+  const yearsIn = async (dir, ref) => (await gh.listDir(dir, ref)).filter((d) => d.type === 'dir' && /^\d{4}$/.test(d.name)).map((d) => Number(d.name)).sort((a, b) => b - a);
+  // The draft year at a ref: { year, config (year part only), data } or null.
+  async function draftYearAt(ref) {
+    const [year] = await yearsIn('drafts', ref);
+    if (!year) return null;
+    const [config, data] = await Promise.all([readJson(draftConfigPath(year), ref), readJson(draftDataPath(year), ref)]);
+    return config ? { year, config, data } : null;
+  }
+  const programSummary = (data) => (data ? { eventId: data.eventId, importedAt: data.importedAt, speakers: data.speakers.length, sessions: data.sessions.length } : null);
+  // Rebuild the year-preview branch from `ref`: the switchover applied on top, never merged.
+  // Problems here never fail the change that triggered it; they come back as a warning.
+  async function refreshYearPreview(ref) {
+    try {
+      const next = await draftYearAt(ref);
+      if (!next) {
+        await gh.deleteRef(s.yearPreview);
+        return { ok: true };
+      }
+      const [live, liveData, archives] = await Promise.all([readJson(CONFIG, ref), readJson(DATA, ref), yearsIn('archive', ref)]);
+      const result = switchYear(live, liveData, next.config, next.data, { archives });
+      const files = [...Object.entries(result.files).map(([p, v]) => ({ path: p, text: toJson(v) })), ...result.remove.map((p) => ({ path: p, remove: true }))];
+      const sha = await gh.makeCommit(ref, files, `Preview: the site after switching over to ${result.newYear}\n\nBuilt by the admin page. Never merged; rebuilt after every change to the draft year.`);
+      await gh.forceRef(s.yearPreview, sha);
+      return { ok: true };
+    } catch (e) {
+      console.error('year preview failed', e);
+      return { ok: false, warning: ` The new-year preview couldn’t be rebuilt (${e.message}); use “Rebuild preview” to try again.` };
+    }
+  }
+  const draftYearFor = async (ref, year) => {
+    const next = await draftYearAt(ref);
+    if (!next || next.year !== Number(year)) throw new UserError(`There’s no ${year} draft any more. Reload the page.`);
+    return next;
+  };
 
   if (path === '/admin/api/state' && request.method === 'GET') {
     const r = await refs();
-    const [config, data, archiveDir, diff] = await Promise.all([
+    const [config, data, archives, next, diff] = await Promise.all([
       readJson(CONFIG, r.head),
       readJson(DATA, r.head),
-      gh.listDir('archive', r.head),
+      yearsIn('archive', r.head),
+      draftYearAt(r.head),
       r.draft ? gh.compare(s.branch, s.draft) : null,
     ]);
     return json({
@@ -183,8 +224,9 @@ async function api(request, env, url, path, session) {
         ? { exists: true, branch: s.draft, previewUrl: s.previewUrl(s.draft), ahead: diff.ahead, behind: diff.behind, files: diff.files, commits: diff.commits }
         : { exists: false, branch: s.draft, previewUrl: s.previewUrl(s.draft) },
       config,
-      program: data ? { eventId: data.eventId, importedAt: data.importedAt, speakers: data.speakers.length, sessions: data.sessions.length } : null,
-      archives: archiveDir.filter((d) => d.type === 'dir' && /^\d{4}$/.test(d.name)).map((d) => Number(d.name)).sort((a, b) => b - a),
+      program: programSummary(data),
+      archives,
+      nextYear: next ? { year: next.year, config: withShared(config, next.config), program: programSummary(next.data), previewUrl: s.previewUrl(s.yearPreview) } : null,
       backups: await listBackups(env).catch((e) => (console.error('backups unavailable', e), null)),
     });
   }
@@ -193,6 +235,17 @@ async function api(request, env, url, path, session) {
     const errors = validateConfig(body.config);
     if (errors.length) throw new UserError('Some settings need fixing before they can be saved.', errors);
     const parent = await draftParent(body.head);
+    if (body.year) {
+      // Saving the draft year: only its own settings are kept.
+      const next = await draftYearFor(parent, body.year);
+      const after = yearPart(body.config);
+      if (after.event?.year !== next.year) throw new UserError('The draft’s year can’t be changed here.', [{ path: 'event.year', message: `Keep this at ${next.year}. To draft a different year, delete this draft and start again.` }]);
+      const changed = Object.keys(after).filter((k) => JSON.stringify(after[k]) !== JSON.stringify(next.config[k]));
+      if (!changed.length) return json({ ok: true, head: parent, message: 'No changes to save.' });
+      const head = await gh.commit(s.draft, parent, [{ path: draftConfigPath(next.year), text: toJson(after) }], `Admin: update ${next.year} draft (${changed.join(', ')})\n\nSaved by ${who} in the admin page.`);
+      const preview = await refreshYearPreview(head);
+      return json({ ok: true, head, message: `Saved to the ${next.year} draft (${changed.join(', ')}).${preview.warning || ''}` });
+    }
     const before = await readJson(CONFIG, parent);
     const changed = Object.keys(body.config).filter((k) => JSON.stringify(body.config[k]) !== JSON.stringify(before?.[k]));
     if (!changed.length) return json({ ok: true, head: parent, message: 'No changes to save.' });
@@ -213,28 +266,69 @@ async function api(request, env, url, path, session) {
     return json({ ok: true, head, path: file.replace(/^public/, ''), message: 'Image uploaded to the draft. Save your settings to use it.' });
   }
 
-  if (path === '/admin/api/new-year' && request.method === 'POST') {
+  if (path === '/admin/api/next-year' && request.method === 'POST') {
     const parent = await draftParent(body.head);
-    const [config, data, archiveDir] = await Promise.all([readJson(CONFIG, parent), readJson(DATA, parent), gh.listDir('archive', parent)]);
+    const [config, archives, drafts] = await Promise.all([readJson(CONFIG, parent), yearsIn('archive', parent), yearsIn('drafts', parent)]);
     let result;
     try {
-      result = startNewYear(config, data, { year: body.year, start: body.start || null, end: body.end || null }, archiveDir.map((d) => d.name));
+      result = startDraftYear(config, { year: body.year, start: body.start || null, end: body.end || null }, { archives, drafts });
+    } catch (e) {
+      throw new UserError(e.message);
+    }
+    const errors = validateConfig(withShared(config, result.files[draftConfigPath(result.newYear)]));
+    if (errors.length) throw new UserError('The new year would have invalid settings.', errors);
+    const files = Object.entries(result.files).map(([p, v]) => ({ path: p, text: toJson(v) }));
+    const head = await gh.commit(s.draft, parent, files, `Admin: start ${result.newYear} as a draft\n\nStarted by ${who} in the admin page. The live site still shows ${result.liveYear}.`);
+    const preview = await refreshYearPreview(head);
+    return json({ ok: true, head, message: `${result.newYear} is set up as a draft. The live site still shows ${result.liveYear}. Choose ${result.newYear} under “Working on” to edit it.${preview.warning || ''}` });
+  }
+
+  if (path === '/admin/api/next-year/preview' && request.method === 'POST') {
+    const r = await refs();
+    const preview = await refreshYearPreview(r.head);
+    if (!preview.ok) throw new UserError(preview.warning.trim());
+    return json({ ok: true, head: r.head, message: 'Rebuilding the new-year preview. It’s ready in about 2 minutes.' });
+  }
+
+  if (path === '/admin/api/next-year/delete' && request.method === 'POST') {
+    const parent = await draftParent(body.head);
+    const next = await draftYearFor(parent, body.year);
+    let saved;
+    try {
+      saved = await saveBackup(env, gh, parent, { createdBy: who, reason: `Before deleting the ${next.year} draft` });
+    } catch (e) {
+      console.error('backup before deleting draft year failed', e);
+      throw new UserError('Couldn’t save a backup, so nothing was changed. Try again, or back up from the Backups section first.');
+    }
+    const head = await gh.commit(s.draft, parent, [{ path: draftConfigPath(next.year), remove: true }, { path: draftDataPath(next.year), remove: true }], `Admin: delete the ${next.year} draft\n\nDeleted by ${who} in the admin page (backup #${saved.id} saved first).`);
+    await refreshYearPreview(head);
+    return json({ ok: true, head, message: `Deleted the ${next.year} draft (backup #${saved.id} saved first).` });
+  }
+
+  if (path === '/admin/api/switch-year' && request.method === 'POST') {
+    const parent = await draftParent(body.head);
+    const next = await draftYearFor(parent, body.year);
+    const [config, data, archives] = await Promise.all([readJson(CONFIG, parent), readJson(DATA, parent), yearsIn('archive', parent)]);
+    let result;
+    try {
+      result = switchYear(config, data, next.config, next.data, { archives });
     } catch (e) {
       throw new UserError(e.message);
     }
     const errors = validateConfig(result.files[CONFIG]);
-    if (errors.length) throw new UserError('The new year would have invalid settings.', errors);
+    if (errors.length) throw new UserError(`Some ${result.newYear} settings need fixing before switching over.`, errors);
     // Back up first; if that fails, change nothing.
     let saved;
     try {
-      saved = await saveBackup(env, gh, parent, { createdBy: who, reason: `Before starting ${result.newYear}` });
+      saved = await saveBackup(env, gh, parent, { createdBy: who, reason: `Before switching to ${result.newYear}` });
     } catch (e) {
-      console.error('backup before new year failed', e);
+      console.error('backup before switching year failed', e);
       throw new UserError('Couldn’t save a backup, so nothing was changed. Try again, or back up from the Backups section first.');
     }
-    const files = Object.entries(result.files).map(([p, v]) => ({ path: p, text: toJson(v) }));
-    const head = await gh.commit(s.draft, parent, files, `Admin: start ${result.newYear}, archive ${result.oldYear}\n\nStarted by ${who} in the admin page (backup #${saved.id} saved first).`);
-    return json({ ok: true, head, backup: { id: saved.id, download: `/admin/api/backups/${saved.id}/download` }, message: `Backup #${saved.id} saved. ${result.oldYear} is archived and the draft is set up for ${result.newYear}. Check the preview, then publish.` });
+    const files = [...Object.entries(result.files).map(([p, v]) => ({ path: p, text: toJson(v) })), ...result.remove.map((p) => ({ path: p, remove: true }))];
+    const head = await gh.commit(s.draft, parent, files, `Admin: switch over to ${result.newYear}, archive ${result.oldYear}\n\nSwitched by ${who} in the admin page (backup #${saved.id} saved first).`);
+    await gh.deleteRef(s.yearPreview);
+    return json({ ok: true, head, backup: { id: saved.id, download: `/admin/api/backups/${saved.id}/download` }, message: `Backup #${saved.id} saved. In the draft, ${result.oldYear} is archived and ${result.newYear} is the current year. Check the preview, then publish to switch the live site.` });
   }
 
   // Sessionize import in three steps so each request stays within Cloudflare's fetch limit.
@@ -259,6 +353,14 @@ async function api(request, env, url, path, session) {
     if (!Array.isArray(overview?.speakers) || !Array.isArray(overview?.sessions) || !Array.isArray(overview?.rooms)) throw new UserError('Import data is incomplete. Start the import again.');
     const data = assemble(eventId, overview, bios || {});
     const parent = await draftParent(body.head);
+    if (body.year) {
+      const next = await draftYearFor(parent, body.year);
+      const files = [{ path: draftDataPath(next.year), text: toJson(data) }];
+      if (next.config.sessionize?.eventId !== eventId) files.push({ path: draftConfigPath(next.year), text: toJson({ ...next.config, sessionize: { ...next.config.sessionize, eventId } }) });
+      const head = await gh.commit(s.draft, parent, files, `Admin: import Sessionize ${eventId} into the ${next.year} draft (${data.speakers.length} speakers, ${data.sessions.length} sessions)\n\nImported by ${who} in the admin page.`);
+      const preview = await refreshYearPreview(head);
+      return json({ ok: true, head, message: `Imported ${data.speakers.length} speakers and ${data.sessions.length} sessions into the ${next.year} draft.${preview.warning || ''}` });
+    }
     const config = await readJson(CONFIG, parent);
     const files = [{ path: DATA, text: toJson(data) }];
     if (config.sessionize?.eventId !== eventId) files.push({ path: CONFIG, text: toJson({ ...config, sessionize: { ...config.sessionize, eventId } }) });
@@ -288,9 +390,10 @@ async function api(request, env, url, path, session) {
     const current = Object.keys(await filesAt(gh, parent));
     const files = [
       ...Object.entries(backup.files).map(([p, v]) => ({ path: p, text: toJson(v) })),
-      ...current.filter((p) => p.startsWith('archive/') && !(p in backup.files)).map((p) => ({ path: p, remove: true })),
+      ...current.filter((p) => /^(archive|drafts)\//.test(p) && !(p in backup.files)).map((p) => ({ path: p, remove: true })),
     ];
     const head = await gh.commit(s.draft, parent, files, `Admin: restore ${label} (${summary(backup)})\n\nRestored by ${who} in the admin page (backup #${safety.id} of the previous state saved first).`);
+    await refreshYearPreview(head);
     return json({ ok: true, head, message: `Restored ${label} into the draft. The previous state is saved as backup #${safety.id}. Check the preview, then publish.` });
   };
   if ((m = path.match(/^\/admin\/api\/backups\/(\d+)\/restore$/)) && request.method === 'POST') {
@@ -313,6 +416,7 @@ async function api(request, env, url, path, session) {
 
   if (path === '/admin/api/discard' && request.method === 'POST') {
     await gh.deleteRef(s.draft);
+    await refreshYearPreview(await gh.refSha(s.branch));
     return json({ ok: true, message: 'Draft discarded.' });
   }
 

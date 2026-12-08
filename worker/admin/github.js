@@ -60,9 +60,9 @@ export function github(token, env) {
       return Array.isArray(r.data) ? r.data : [];
     },
 
-    // One commit with several files. `files`: [{ path, text } | { path, base64 } | { path, remove: true }].
-    // Fails with 409 if `branch` no longer points at `parent` (someone else saved first).
-    async commit(branch, parent, files, message) {
+    // A commit with several files on top of `parent`, not yet on any branch.
+    // `files`: [{ path, text } | { path, base64 } | { path, remove: true }].
+    async makeCommit(parent, files, message) {
       const parentCommit = (await api(`/{repo}/git/commits/${parent}`)).data;
       const tree = [];
       for (const f of files) {
@@ -76,14 +76,26 @@ export function github(token, env) {
         }
       }
       const newTree = (await api('/{repo}/git/trees', { method: 'POST', body: { base_tree: parentCommit.tree.sha, tree } })).data;
-      const commit = (await api('/{repo}/git/commits', { method: 'POST', body: { message, tree: newTree.sha, parents: [parent] } })).data;
+      return (await api('/{repo}/git/commits', { method: 'POST', body: { message, tree: newTree.sha, parents: [parent] } })).data.sha;
+    },
+
+    // One commit on `branch`. Fails with 409 if `branch` no longer points at `parent`
+    // (someone else saved first).
+    async commit(branch, parent, files, message) {
+      const sha = await this.makeCommit(parent, files, message);
       try {
-        await api(`/{repo}/git/refs/heads/${encodeURIComponent(branch)}`, { method: 'PATCH', body: { sha: commit.sha, force: false } });
+        await api(`/{repo}/git/refs/heads/${encodeURIComponent(branch)}`, { method: 'PATCH', body: { sha, force: false } });
       } catch (e) {
         if (e.status === 422) throw new GitHubError(409, 'Someone else saved changes in the meantime. Reload to see them, then make your change again.');
         throw e;
       }
-      return commit.sha;
+      return sha;
+    },
+
+    // Point `branch` at `sha`, creating it or overwriting whatever it held.
+    async forceRef(branch, sha) {
+      const r = await api(`/{repo}/git/refs/heads/${encodeURIComponent(branch)}`, { method: 'PATCH', body: { sha, force: true }, ok: [404, 422] });
+      if (r.status === 404 || r.status === 422) await api('/{repo}/git/refs', { method: 'POST', body: { ref: `refs/heads/${branch}`, sha } });
     },
 
     async compare(base, head) {

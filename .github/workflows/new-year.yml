@@ -1,23 +1,33 @@
-# Start a new event year from GitHub: Actions tab → "Start new year" → Run workflow.
+# New event year from GitHub: Actions tab → "New year" → Run workflow.
 # (The admin page at /admin does the same and is usually easier.)
-# Archives the current year to archive/<year>/ (served at /<year>/), resets
-# site.config.json for the new year and opens a pull request to review and merge.
+#
+# Two steps, each opening a pull request to review and merge:
+#   1. "Start a draft year": adds drafts/<year>/ for next year. The live site doesn't change.
+#   2. "Switch over to the draft year" (later, when ready): archives the current year to
+#      archive/<year>/ (served at /<year>/) and makes the draft the current year.
 #
 # One-time repo setting: Settings → Actions → General → Workflow permissions →
 # allow "GitHub Actions to create and approve pull requests".
-name: Start new year
+name: New year
 
 on:
   workflow_dispatch:
     inputs:
+      step:
+        description: What to do
+        type: choice
+        options:
+          - Start a draft year
+          - Switch over to the draft year
+        default: Start a draft year
       year:
-        description: New event year (e.g. 2027)
-        required: true
+        description: New event year, e.g. 2027 (only for "Start a draft year")
+        required: false
       start:
-        description: First day, YYYY-MM-DD (leave blank if not set yet)
+        description: First day, YYYY-MM-DD (optional, only for "Start a draft year")
         required: false
       end:
-        description: Last day, YYYY-MM-DD (leave blank if not set yet)
+        description: Last day, YYYY-MM-DD (optional, only for "Start a draft year")
         required: false
 
 permissions:
@@ -34,26 +44,35 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Archive this year and set up the new one
+      - name: Start the draft year
+        if: inputs.step == 'Start a draft year'
         env:
           YEAR: ${{ inputs.year }}
           START: ${{ inputs.start }}
           END: ${{ inputs.end }}
-        run: npm run new-year -- "$YEAR" $START $END
+        run: |
+          npm run new-year -- "$YEAR" $START $END
+          echo "BRANCH=draft-year-$YEAR" >> "$GITHUB_ENV"
+          echo "TITLE=Start CommunityDays KC $YEAR as a draft" >> "$GITHUB_ENV"
+          echo "BODY=Adds \`drafts/$YEAR/\` with next year's settings: call for speakers and registration off, no Sessionize event, sponsors emptied, ticket deadlines moved forward a year. The live site keeps showing the current year. Merge, edit the draft, then run this workflow again with \"Switch over to the draft year\" when ready." >> "$GITHUB_ENV"
+      - name: Switch over to the draft year
+        if: inputs.step == 'Switch over to the draft year'
+        run: |
+          year=$(ls drafts | grep -E '^[0-9]{4}$' | head -1)
+          npm run switch-year
+          echo "BRANCH=switch-to-$year" >> "$GITHUB_ENV"
+          echo "TITLE=Switch CommunityDays KC over to $year" >> "$GITHUB_ENV"
+          echo "BODY=Archives the previous year to \`archive/\` (served at \`/<year>/\`) and makes \`drafts/$year/\` the current \`site.config.json\` and Sessionize data. Check this PR's preview, then merge to publish." >> "$GITHUB_ENV"
       - name: Check the site still builds
         run: npm run build
       - name: Open a pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          YEAR: ${{ inputs.year }}
         run: |
-          branch="new-year-$YEAR"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
+          git checkout -b "$BRANCH"
           git add -A
-          git commit -m "Start CommunityDays KC $YEAR and archive the previous year"
-          git push -u origin "$branch"
-          gh pr create --base main --head "$branch" \
-            --title "Start CommunityDays KC $YEAR" \
-            --body "Archives the previous year to \`archive/\` (served at \`/<year>/\`) and resets \`site.config.json\` for $YEAR: call for speakers and registration off, no Sessionize event, sponsors emptied, ticket deadlines moved forward a year. Review the config, then merge to publish."
+          git commit -m "$TITLE"
+          git push -u origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "$BODY"

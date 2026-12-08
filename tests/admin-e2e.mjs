@@ -167,6 +167,45 @@ await page.getByRole('button', { name: 'Yes, delete the 2027 draft' }).click();
 await waitAnnounce(/Deleted the 2027 draft/);
 check(!(await mockFile('drafts/2027/config.json', 'admin-draft')) && !(await refs())['admin-next-year'], 'deleting the draft year removes drafts/2027/ and its preview');
 check(await page.getByRole('button', { name: 'Start the new year as a draft' }).isVisible(), 'and offers to start a new one');
+// Form submissions: send one of each form, then check the admin page lists, exports and marks them
+const stamp = Date.now().toString(36);
+const post = (name, body) => fetch(`${SITE}/api/${name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+await post('sponsor-inquiry', { name: 'Pat Sponsor', email: `pat-${stamp}@example.com`, company: `=HYPERLINK("x") Co ${stamp}`, message: 'Line one,\nwith "quotes"' });
+await post('subscribe', { name: 'Sam Signup', email: `sam-${stamp}@example.com` });
+await post('feedback', { event_year: 2025, name: 'Old Year', content_rating: '4', enjoyed: `old-${stamp}` });
+await post('feedback', { event_year: 2026, name: 'This Year', content_rating: '5', enjoyed: `new-${stamp}`, groups: ['KC Go', 'KC JS'], contact_ok: true });
+await page.getByRole('link', { name: 'Form submissions' }).click();
+await page.waitForURL(`${SITE}/admin/submissions/`);
+await page.waitForSelector('#sub-feedback table');
+check((await page.locator('.admin-nav [aria-current="page"]').textContent()) === 'Form submissions', 'header nav marks the submissions page as current');
+await page.addScriptTag({ content: axeSource });
+const axeSubs = await page.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
+check(axeSubs.violations.length === 0, `submissions page has no axe WCAG 2.2 AA violations${axeSubs.violations.length ? `: ${axeSubs.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', ')}` : ''}`);
+const inquiryRow = () => page.locator('#sub-sponsor-inquiries tbody tr', { hasText: `pat-${stamp}@example.com` });
+check((await inquiryRow().count()) === 1 && (await inquiryRow().textContent()).includes('Not handled'), 'a new sponsor inquiry is listed as not handled');
+check((await page.locator('#sub-subscribers').textContent()).includes(`sam-${stamp}@example.com`), 'signups are listed');
+await inquiryRow().getByRole('button', { name: /Mark handled/ }).click();
+await waitAnnounce(/marked as handled/);
+check((await inquiryRow().textContent()).includes('Handled by @test-admin'), 'marking an inquiry handled records who did it');
+check(/Mark not handled/.test(await page.evaluate(() => document.activeElement.textContent)), 'focus stays on the inquiry’s button');
+const csvRes = await page.request.get(`${SITE}/admin/api/submissions/sponsor-inquiries.csv`);
+const csvText = await csvRes.text();
+check(csvRes.headers()['content-type'].startsWith('text/csv') && csvText.startsWith('id,created_at,name,company,email'), 'sponsor inquiries download as CSV');
+check(csvText.includes(`"'=HYPERLINK(""x"") Co ${stamp}"`) && csvText.includes('"Line one,\nwith ""quotes"""'), 'CSV quotes fields and defuses spreadsheet formulas');
+const fb2025 = await page.request.get(`${SITE}/admin/api/submissions/feedback.csv?year=2025`).then((r) => r.text());
+check(fb2025.includes(`old-${stamp}`) && !fb2025.includes(`new-${stamp}`), 'feedback CSV can be limited to one year');
+await page.getByLabel('Event year').selectOption('2025');
+await waitAnnounce(/for 2025/);
+const fbText = await page.locator('#sub-feedback').textContent();
+check(fbText.includes(`old-${stamp}`) && !fbText.includes(`new-${stamp}`), 'the feedback year filter works');
+check((await page.evaluate(() => document.activeElement.id)) === 'feedback-year', 'focus stays on the year filter');
+const forgedHandled = await page.evaluate(async () => (await fetch('/admin/api/submissions/sponsor-inquiries/1/handled', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status);
+check(forgedHandled === 403, 'marking handled without the admin header is refused (403)');
+await page.setViewportSize({ width: 320, height: 800 });
+check(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), 'submissions page reflows at 320px');
+await page.setViewportSize({ width: 1280, height: 900 });
+await page.goto(`${SITE}/admin/`);
+await page.waitForSelector('#sec-event');
 
 // Sessionize import (real network), optional
 if (process.argv.includes('--import')) {

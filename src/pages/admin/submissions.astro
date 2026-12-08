@@ -1,0 +1,22 @@
+---
+import Admin from '../../layouts/Admin.astro';
+---
+<Admin title="Form submissions" nav="submissions">
+  <form slot="user" class="admin-user" method="post" action="/admin/logout">
+    <span id="who" class="admin-who"></span>
+    <button class="btn outline small" type="submit">Sign out</button>
+  </form>
+  <div class="in admin-wrap">
+    <h1>Form submissions</h1>
+    <p>What people sent through the site’s forms, newest first. These live in the site’s database, not in GitHub, so they aren’t part of drafts or backups. <strong>Download CSV</strong> gives you every row for a spreadsheet.</p>
+    <div id="announce" class="admin-msg" role="status" aria-live="polite"></div>
+    <nav class="admin-toc" aria-label="Sections"><ul>
+      <li><a href="#sub-sponsor-inquiries">Sponsor inquiries</a></li>
+      <li><a href="#sub-subscribers">Stay informed signups</a></li>
+      <li><a href="#sub-feedback">Feedback</a></li>
+    </ul></nav>
+    <div id="submissions"><p>Loading…</p></div>
+    <noscript><p>This page needs JavaScript.</p></noscript>
+  </div>
+  <script src="../../scripts/submissions.js"></script>
+</Admin>

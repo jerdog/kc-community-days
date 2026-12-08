@@ -21,6 +21,7 @@ import { startDraftYear, switchYear, yearPart, withShared, toJson, draftConfigPa
 import { fetchOverview, fetchBios, assemble } from '../../src/lib/sessionize-import.js';
 import { checkBackup, backupFileName, summary } from '../../src/lib/backup.js';
 import { saveBackup, listBackups, getBackup, filesAt } from './backups.js';
+import * as submissions from './submissions.js';
 
 const SESSION = 'cdkc_admin';
 const STATE = 'cdkc_oauth_state';
@@ -403,6 +404,26 @@ async function api(request, env, url, path, session) {
   }
   if (path === '/admin/api/backups/restore-file' && request.method === 'POST') {
     return restore(body.backup, `an uploaded backup from ${String(body.backup?.createdAt || 'an unknown date').slice(0, 10)}`);
+  }
+
+  // ---- Form submissions (D1), read straight from the database; nothing goes through GitHub
+  if (path === '/admin/api/submissions' && request.method === 'GET') {
+    return json({ ok: true, user: { login: session.login }, ...(await submissions.summary(env)) });
+  }
+  if ((m = path.match(/^\/admin\/api\/submissions\/([a-z-]+?)(\.csv)?$/)) && request.method === 'GET' && submissions.KINDS[m[1]]) {
+    const year = Number.parseInt(url.searchParams.get('year'), 10) || null;
+    if (m[2]) {
+      const stamp = new Date().toISOString().slice(0, 10);
+      return new Response(await submissions.csv(env, m[1], { year }), {
+        headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="communitydays-${m[1]}${year ? `-${year}` : ''}-${stamp}.csv"`, 'cache-control': 'no-store' },
+      });
+    }
+    return json({ ok: true, ...(await submissions.list(env, m[1], { year })) });
+  }
+  if ((m = path.match(/^\/admin\/api\/submissions\/sponsor-inquiries\/(\d+)\/handled$/)) && request.method === 'POST') {
+    const handled = body.handled !== false;
+    if (!(await submissions.setHandled(env, Number(m[1]), handled, who))) return json({ error: 'That inquiry no longer exists.' }, 404);
+    return json({ ok: true, message: handled ? `Inquiry #${m[1]} marked as handled.` : `Inquiry #${m[1]} marked as not handled.` });
   }
 
   if (path === '/admin/api/publish' && request.method === 'POST') {

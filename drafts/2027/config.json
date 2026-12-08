@@ -8,11 +8,11 @@
     "end": "2027-05-21",
     "timezone": "America/Chicago",
     "venue": {
-      "host": "Lifted Logic",
-      "name": "Bel Air Building",
-      "street": "5600 W 95th St",
-      "city": "Overland Park, KS",
-      "mapUrl": "https://maps.google.com/?q=5600+W+95th+St,+Overland+Park,+KS"
+      "host": "TBA",
+      "name": "",
+      "street": "",
+      "city": "",
+      "mapUrl": null
     }
   },
   "features": {

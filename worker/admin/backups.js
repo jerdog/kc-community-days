@@ -1,5 +1,5 @@
 // Admin backups, stored gzip-compressed in the D1 `backups` table (migrations/0002_backups.sql).
-import { makeBackup, isBackedUpPath, summary, CONFIG, DATA } from '../../src/lib/backup.js';
+import { makeBackup, isBackedUpPath, summary, CONFIG, DATA, YEAR_DIRS } from '../../src/lib/backup.js';
 
 const KEEP = 50; // newest backups kept; older ones are deleted when a new one is saved
 
@@ -20,11 +20,13 @@ export async function filesAt(gh, ref) {
     if (t != null) files[p] = JSON.parse(t);
   };
   await Promise.all([read(CONFIG), read(DATA)]);
-  const years = (await gh.listDir('archive', ref)).filter((d) => d.type === 'dir' && /^\d{4}$/.test(d.name));
-  for (const y of years) {
-    for (const f of await gh.listDir(`archive/${y.name}`, ref)) {
-      const p = `archive/${y.name}/${f.name}`;
-      if (f.type === 'file' && isBackedUpPath(p)) await read(p);
+  for (const dir of YEAR_DIRS) {
+    const years = (await gh.listDir(dir, ref)).filter((d) => d.type === 'dir' && /^\d{4}$/.test(d.name));
+    for (const y of years) {
+      for (const f of await gh.listDir(`${dir}/${y.name}`, ref)) {
+        const p = `${dir}/${y.name}/${f.name}`;
+        if (f.type === 'file' && isBackedUpPath(p)) await read(p);
+      }
     }
   }
   return files;

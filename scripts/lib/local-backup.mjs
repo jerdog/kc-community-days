@@ -2,18 +2,20 @@
 import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { execSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { makeBackup, backupFileName, CONFIG, DATA } from '../../src/lib/backup.js';
+import { makeBackup, backupFileName, CONFIG, DATA, YEAR_DIRS } from '../../src/lib/backup.js';
 
 export const root = resolve(import.meta.dirname, '..', '..');
 const readJson = async (p) => JSON.parse(await readFile(resolve(root, p), 'utf8'));
 
 export async function currentFiles() {
   const files = { [CONFIG]: await readJson(CONFIG), [DATA]: await readJson(DATA) };
-  for (const y of (await readdir(resolve(root, 'archive')).catch(() => [])).filter((d) => /^\d{4}$/.test(d))) {
-    for (const f of ['config.json', 'sessionize.json']) {
-      try {
-        files[`archive/${y}/${f}`] = await readJson(`archive/${y}/${f}`);
-      } catch {}
+  for (const dir of YEAR_DIRS) {
+    for (const y of (await readdir(resolve(root, dir)).catch(() => [])).filter((d) => /^\d{4}$/.test(d))) {
+      for (const f of ['config.json', 'sessionize.json']) {
+        try {
+          files[`${dir}/${y}/${f}`] = await readJson(`${dir}/${y}/${f}`);
+        } catch {}
+      }
     }
   }
   return files;

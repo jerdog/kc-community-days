@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "version": "0.1.0",
-  "description": "communitydays.info — CommunityDays KC conference site on Cloudflare Workers",
+  "description": "communitydays.info \u2014 CommunityDays KC conference site on Cloudflare Workers",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && node scripts/archive-redirects.mjs",
@@ -18,9 +18,11 @@
     "db:migrate:preview": "wrangler d1 migrations apply PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc",
     "deploy:preview": "npm run build && npm run db:migrate:preview && wrangler preview",
     "new-year": "node scripts/new-year.mjs",
+    "switch-year": "node scripts/switch-year.mjs",
     "test:admin": "node tests/admin-e2e.mjs",
     "backup": "node scripts/backup.mjs",
-    "restore": "node scripts/restore.mjs"
+    "restore": "node scripts/restore.mjs",
+    "test:unit": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "astro": "^7.4.12",

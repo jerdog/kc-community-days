@@ -3,21 +3,21 @@
     "name": "CommunityDays KC",
     "tagline": "Kansas City's meetups, under one roof.",
     "description": "CommunityDays KC is a two-day event celebrating the strength and diversity of Kansas City's tech community. It brings the city's meetup groups together to collaborate on content and build community.",
-    "year": 2026,
-    "start": "2026-05-28",
-    "end": "2026-05-29",
+    "year": 2027,
+    "start": "2027-05-20",
+    "end": "2027-05-21",
     "timezone": "America/Chicago",
     "venue": {
-      "host": "Lifted Logic",
-      "name": "Bel Air Building",
-      "street": "5600 W 95th St",
-      "city": "Overland Park, KS",
-      "mapUrl": "https://maps.google.com/?q=5600+W+95th+St,+Overland+Park,+KS"
+      "host": "TBA",
+      "name": "",
+      "street": "",
+      "city": "",
+      "mapUrl": null
     }
   },
   "features": {
-    "callForSpeakers": false,
-    "registration": true,
+    "callForSpeakers": true,
+    "registration": false,
     "program": true,
     "speakers": true
   },
@@ -25,14 +25,14 @@
     "mode": "auto"
   },
   "links": {
-    "tickets": "https://ti.to/kansas-city-developers-conference/communitydays-kc-2026",
+    "tickets": null,
     "prospectus": "/files/CommunityDays-2026-Sponsor-Prospectus.pdf",
-    "callForSpeakers": null,
+    "callForSpeakers": "https://sessionize.com/communitydays-kc-2027",
     "contactEmail": "communitydays@kcdc.info",
     "conductEmail": "staff@kcdc.info"
   },
   "sessionize": {
-    "eventId": "295atto3"
+    "eventId": null
   },
   "tickets": {
     "note": "One badge covers both days and every room.",
@@ -40,7 +40,7 @@
       {
         "name": "Early-bird",
         "price": 60,
-        "until": "2026-04-27"
+        "until": "2027-04-27"
       },
       {
         "name": "Full price",
@@ -173,40 +173,19 @@
       "gold": true,
       "ribbon": "#7a5a00",
       "hero": true,
-      "items": [
-        {
-          "name": "groundcover",
-          "logo": "/images/sponsors/groundcover.png",
-          "url": "https://www.groundcover.com/"
-        },
-        {
-          "name": "USDA",
-          "logo": "/images/sponsors/usda.webp",
-          "url": "https://www.usda.gov/"
-        }
-      ]
+      "items": []
     },
     {
       "tier": "Bronze",
       "badge": "BRONZE SPONSOR",
       "ribbon": "#8a4b20",
-      "items": [
-        {
-          "name": "Vindex",
-          "logo": "/images/sponsors/vindex.png"
-        }
-      ]
+      "items": []
     },
     {
       "tier": "Community partner",
       "badge": "PARTNER",
       "ribbon": "#303086",
-      "items": [
-        {
-          "name": "Surya Consulting",
-          "logo": "/images/sponsors/surya-consulting.png"
-        }
-      ]
+      "items": []
     }
   ],
   "team": [

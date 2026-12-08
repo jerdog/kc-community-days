@@ -3,29 +3,25 @@
     "name": "CommunityDays KC",
     "tagline": "Kansas City's meetups, under one roof.",
     "description": "CommunityDays KC is a two-day event celebrating the strength and diversity of Kansas City's tech community. It brings the city's meetup groups together to collaborate on content and build community.",
-    "year": 2027,
-    "start": "2027-05-20",
-    "end": "2027-05-21",
+    "year": 2026,
+    "start": "2026-05-28",
+    "end": "2026-05-29",
     "timezone": "America/Chicago",
     "venue": {
-      "host": "TBA",
-      "name": "",
-      "street": "",
-      "city": "",
-      "mapUrl": null
+      "host": "Lifted Logic",
+      "name": "Bel Air Building",
+      "street": "5600 W 95th St",
+      "city": "Overland Park, KS",
+      "mapUrl": "https://maps.google.com/?q=5600+W+95th+St,+Overland+Park,+KS"
     }
   },
-  "features": {
-    "callForSpeakers": true,
-    "registration": false,
-    "program": true,
-    "speakers": true
-  },
-  "homepage": {
-    "mode": "auto"
+  "links": {
+    "tickets": "https://ti.to/kansas-city-developers-conference/communitydays-kc-2026",
+    "prospectus": "/files/CommunityDays-2026-Sponsor-Prospectus.pdf",
+    "callForSpeakers": null
   },
   "sessionize": {
-    "eventId": null
+    "eventId": "295atto3"
   },
   "tickets": {
     "note": "One badge covers both days and every room.",
@@ -33,7 +29,7 @@
       {
         "name": "Early-bird",
         "price": 60,
-        "until": "2027-04-27"
+        "until": "2026-04-27"
       },
       {
         "name": "Full price",
@@ -142,24 +138,40 @@
       "gold": true,
       "ribbon": "#7a5a00",
       "hero": true,
-      "items": []
+      "items": [
+        {
+          "name": "groundcover",
+          "logo": "/images/sponsors/groundcover.png",
+          "url": "https://www.groundcover.com/"
+        },
+        {
+          "name": "USDA",
+          "logo": "/images/sponsors/usda.webp",
+          "url": "https://www.usda.gov/"
+        }
+      ]
     },
     {
       "tier": "Bronze",
       "badge": "BRONZE SPONSOR",
       "ribbon": "#8a4b20",
-      "items": []
+      "items": [
+        {
+          "name": "Vindex",
+          "logo": "/images/sponsors/vindex.png"
+        }
+      ]
     },
     {
       "tier": "Community partner",
       "badge": "PARTNER",
       "ribbon": "#303086",
-      "items": []
+      "items": [
+        {
+          "name": "Surya Consulting",
+          "logo": "/images/sponsors/surya-consulting.png"
+        }
+      ]
     }
-  ],
-  "links": {
-    "tickets": null,
-    "prospectus": "/files/CommunityDays-2026-Sponsor-Prospectus.pdf",
-    "callForSpeakers": "https://sessionize.com/communitydays-kc-2027"
-  }
+  ]
 }

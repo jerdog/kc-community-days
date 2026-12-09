@@ -27,6 +27,7 @@ Organizers edit everything in `site.config.json` at **https://communitydays.jerd
 - **Sign-in:** GitHub. Only accounts on the `ADMIN_USERS` allowlist that also have write access to this repository can sign in. With no allowlist, nobody can. The list is checked on every request, so removing someone locks them out immediately.
 - **Drafts:** every save is committed (with the admin's GitHub name) to the `admin-draft` branch, which Workers Builds turns into a preview. **Publish** merges the draft into `main`, which deploys the site; **Discard** deletes the draft.
 - **Security:** the session is an encrypted, HttpOnly cookie that expires after 8 hours. The admin only works on `ADMIN_ORIGIN` (not on previews), and changes are made with the admin's own GitHub token, so GitHub's own permissions apply.
+- **Reusing it on other sites:** [`docs/admin-design.md`](docs/admin-design.md) describes the architecture and which parts are generic, and [`docs/admin-adapt-prompt.md`](docs/admin-adapt-prompt.md) is a prompt for having Claude build the same admin for another site. Update the design doc when the admin's architecture changes.
 
 ### One-time setup
 

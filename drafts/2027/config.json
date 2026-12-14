@@ -158,8 +158,8 @@
     }
   ],
   "links": {
-    "tickets": null,
-    "prospectus": "/files/CommunityDays-2026-Sponsor-Prospectus.pdf",
+    "tickets": "https://ti.to/kansas-city-developers-conference/communitydays-kc-2027",
+    "prospectus": "https://docs.google.com/document/d/e/2PACX-1vRFZyO-2VICKzEUuUsvKGpm1ffCB3MG_oNxzZuJ6YDW6or3omPK0Xsv8ikNP-ZhZ97LOF6vaGatTmYA/pub",
     "callForSpeakers": "https://sessionize.com/communitydays-kc-2027"
   }
 }

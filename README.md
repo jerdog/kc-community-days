@@ -57,7 +57,7 @@ The admin only answers on `ADMIN_ORIGIN` (`https://communitydays.info`). If the 
 
 ```bash
 node tests/mock-github.mjs          # stand-in for GitHub on :9999
-npm run build && npx wrangler dev    # with .dev.vars (see tests/admin-e2e.mjs) on :8787
+npm run build && npx wrangler dev --infer-origin-from-routes=false   # with .dev.vars (see tests/admin-e2e.mjs) on :8787
 node tests/admin-e2e.mjs             # add --import to also run a real Sessionize import
 ```
 

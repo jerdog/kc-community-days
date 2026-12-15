@@ -141,12 +141,14 @@ check(Boolean(await mockFile('drafts/2027/config.json', 'admin-draft')) && Boole
 check(JSON.parse(await mockFile('site.config.json', 'admin-draft')).event.year === 2026 && !(await mockFile('archive/2026/config.json', 'admin-draft')), 'and leaves the live year alone');
 check(JSON.parse(await mockFile('site.config.json', 'admin-next-year')).event.year === 2027 && Boolean(await mockFile('archive/2026/config.json', 'admin-next-year')), 'the year-preview branch shows the site after switching over');
 check((await page.locator('#sec-years').textContent()).includes('2027 draft'), 'Years section shows the 2027 draft');
+check(await page.getByRole('button', { name: 'Publish the 2027 draft' }).isVisible(), 'with only draft-year changes, the draft bar offers to publish the 2027 draft, not the live site');
 
 // Edit the draft year
 await page.locator('.admin-nav').getByRole('link', { name: 'Site settings' }).click();
 await page.waitForSelector('#sec-event');
 await page.getByRole('radio', { name: /2027/ }).check();
 await page.waitForSelector('.draft-year-note');
+check(await page.locator('#year-switch').getByRole('link', { name: /Open the 2027 preview/ }).isVisible(), 'working on the draft year links to its preview');
 const side = await page.locator('#side').textContent();
 check(!side.includes('Organizers') && !side.includes('Contact emails') && side.includes('2027 draft'), 'shared settings are hidden while editing the draft year');
 check((await page.locator('#f-event-year').getAttribute('readonly')) !== null, 'the draft’s year can’t be changed');
@@ -161,6 +163,17 @@ check(draftCfg.event.tagline === 'See you in 2027 (draft test)' && !draftCfg.tea
 check(!(await mockFile('site.config.json', 'admin-draft')).includes('(draft test)'), 'the live year’s settings are untouched');
 check(JSON.parse(await mockFile('site.config.json', 'admin-next-year')).event.tagline === 'See you in 2027 (draft test)', 'the year preview is rebuilt after the save');
 check(await page.getByRole('radio', { name: /2027/ }).isChecked(), 'still editing 2027 after saving');
+await page.locator('#side').getByRole('link', { name: /Communities/ }).click();
+await page.waitForSelector('#sec-communities');
+check(!(await page.getByRole('checkbox', { name: 'Show Agile KC' }).isChecked()), 'communities carried into the new year start hidden');
+await page.getByRole('checkbox', { name: 'Show Agile KC' }).check();
+await page.locator('#sec-communities').getByRole('button', { name: 'Save to the 2027 draft' }).click();
+await waitAnnounce(/Saved to the 2027 draft/);
+const shownCfg = JSON.parse(await mockFile('drafts/2027/config.json', 'admin-draft'));
+check(shownCfg.communities[0].show === true && shownCfg.communities.slice(1).every((c) => c.show === false), 'ticking Show on one community saves just that one as shown');
+await page.addScriptTag({ content: axeSource });
+const axeComm = await page.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
+check(axeComm.violations.length === 0, `communities section with Show checkboxes has no axe violations${axeComm.violations.length ? `: ${axeComm.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', ')}` : ''}`);
 
 // New year, step 2: switch over
 await page.locator('.admin-nav').getByRole('link', { name: 'Years and backups' }).click();

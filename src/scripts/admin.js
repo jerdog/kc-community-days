@@ -61,10 +61,11 @@ const SECTIONS = [
     ],
   },
   {
-    id: 'communities', title: 'Communities', group: 'year', count: (c) => c.communities?.length, fields: [
+    id: 'communities', title: 'Communities', group: 'year', count: (c) => `${(c.communities || []).filter((x) => x.show !== false).length} of ${(c.communities || []).length}`, fields: [
       f('list', 'communities', 'Communities', {
-        item: 'Community', title: (c) => c.name || 'New community', blank: () => ({ name: '', slug: '', tag: '', color: '#303086' }),
-        ribbon: 'color', summary: (c) => (c.slug ? `/communities/${c.slug}/` : ''),
+        item: 'Community', title: (c) => c.name || 'New community', blank: () => ({ name: '', slug: '', tag: '', color: '#303086', show: true }),
+        ribbon: 'color', summary: (c) => (c.slug ? `/communities/${c.slug}/` : ''), rowCheck: { key: 'show', label: 'Show' },
+        help: 'Tick Show as each community signs on for this year; unticked ones stay here for later. A community with talks in this year’s program is listed anyway. With none ticked, the site lists last year’s communities.',
         fields: [
           f('text', 'name', 'Name'),
           f('text', 'slug', 'Web address name', { help: 'Lowercase with dashes; the page is /communities/<this>/.' }),
@@ -229,6 +230,7 @@ function listHtml(fd, path, items, level = 2) {
       <div class="item-row">
         <${hn} class="item-h" id="${id}-${i}-h" tabindex="-1"><span class="visually-hidden">${esc(fd.item)} ${i + 1}: </span>${ribbon ? `<span class="item-rib" style="--c:${color}">${title}</span>` : title}</${hn}>
         ${sum ? `<span class="item-sum">${esc(sum)}</span>` : ''}
+        ${fd.rowCheck ? `<span class="row-check"><input type="checkbox" id="${id}-${i}-${fd.rowCheck.key}" data-path="${esc(key)}.${fd.rowCheck.key}" data-type="bool" ${item[fd.rowCheck.key] !== false ? 'checked' : ''}><label for="${id}-${i}-${fd.rowCheck.key}">${esc(fd.rowCheck.label)}<span class="visually-hidden"> ${title}</span></label></span>` : ''}
         <button type="button" class="btn outline small" id="${id}-${i}-t" data-toggle="${esc(key)}" aria-expanded="${open}"${open ? ` aria-controls="${id}-${i}-body"` : ''}>${open ? 'Close' : 'Edit'}<span class="visually-hidden"> ${title}</span></button>
       </div>
       ${open ? `<div class="item-body" id="${id}-${i}-body">
@@ -269,7 +271,7 @@ function programHtml() {
     <p class="help">Importing replaces this year’s speakers and sessions in the draft. Saves any change to the event ID too.</p>`;
 }
 
-const newTab = (href, label) => `<a class="btn outline" href="${esc(href)}" target="_blank" rel="noopener">${label}<span aria-hidden="true" class="nt">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>`;
+const newTab = (href, label, kind = 'btn') => `<a class="${kind === 'btn' ? 'btn outline' : 'nt-link'}" href="${esc(href)}" target="_blank" rel="noopener">${label}<span aria-hidden="true" class="nt">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>`;
 
 function yearsHtml() {
   const y = state.config.event.year;
@@ -307,9 +309,13 @@ function yearSwitchHtml() {
   const next = state.nextYear;
   if (!next) return '';
   const opt = (value, label, sub) => `<label class="year-opt"><input type="radio" name="editing" value="${value}" ${String(editing ?? '') === value ? 'checked' : ''}> <span><strong>${label}</strong> <span class="sub">${sub}</span></span></label>`;
+  const link = editing
+    ? next.previewUrl ? `<p class="year-link">${newTab(next.previewUrl, `Open the ${editing} preview`, 'link')}</p>` : ''
+    : `<p class="year-link">${newTab('/', 'Open the live site', 'link')}</p>`;
   return `<fieldset class="year-switch"><legend>Working on</legend>
     ${opt('', String(state.config.event.year), 'live site')}
     ${opt(String(next.year), String(next.year), 'draft, not live yet')}
+    ${link}
   </fieldset>
   ${editing ? `<p class="draft-year-note">You’re editing the <strong>${editing} draft</strong>. Organizers, the main menu and contact emails are shared by every year; edit them under ${state.config.event.year}.</p>` : ''}`;
 }
@@ -351,12 +357,18 @@ function draftHtml() {
   if (!d.exists || !d.ahead) {
     return `<div class="in"><p><strong>Everything is published.</strong> Changes you save go to a draft with its own preview before anything goes live.</p></div>`;
   }
+  // Changes only to the draft year (drafts/<year>/) don't change the live site when published.
+  const draftYears = [...new Set((d.files || []).map((f) => f.match(/^drafts\/(\d{4})\//)?.[1]))];
+  const onlyDraftYear = d.files?.length && !draftYears.includes(undefined) ? draftYears[0] : null;
+  const touchesDraftYear = draftYears.some(Boolean) ? draftYears.find(Boolean) : null;
   const preview = d.previewUrl ? `<a class="btn outline small" href="${esc(d.previewUrl)}" target="_blank" rel="noopener">Open preview<span aria-hidden="true" class="nt">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>` : '';
   return `<div class="in draft-in">
     <div class="draft-text"><p><strong>${d.ahead} unpublished change${d.ahead === 1 ? '' : 's'} in the draft.</strong> The preview rebuilds about 2 minutes after each save.</p>
     <ul class="draft-commits">${d.commits.map((c) => `<li>${esc(c.message)}${c.author ? ` <span class="sub">(@${esc(c.author)})</span>` : ''}</li>`).join('')}</ul>
+    ${onlyDraftYear ? `<p>These changes are all to the ${onlyDraftYear} draft. Publishing saves them for good; the live site keeps showing ${state.config.event.year} until you switch over.</p>`
+      : touchesDraftYear ? `<p>This includes changes to the ${touchesDraftYear} draft, which stays off the live site until you switch over.</p>` : ''}
     ${d.behind ? `<p class="warn">The live site has changed since this draft started; publishing will combine both.</p>` : ''}</div>
-    <p class="btn-row">${preview}<button type="button" class="btn gold small" id="publish">Publish to the live site</button><button type="button" class="btn outline small danger" id="discard">Discard draft</button></p>
+    <p class="btn-row">${onlyDraftYear ? (state.nextYear?.previewUrl ? newTab(state.nextYear.previewUrl, `Open the ${onlyDraftYear} preview`).replace('btn outline', 'btn outline small') : '') : preview}<button type="button" class="btn gold small" id="publish" data-draft-year="${onlyDraftYear || ''}">${onlyDraftYear ? `Publish the ${onlyDraftYear} draft` : 'Publish to the live site'}</button><button type="button" class="btn outline small danger" id="discard">Discard draft</button></p>
     <div id="draft-confirm" class="confirm" hidden></div></div>`;
 }
 
@@ -728,7 +740,9 @@ function findListField(path) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('#draft button');
   if (!b) return;
-  if (b.id === 'publish') confirmBox('draft-confirm', `Publish ${state.draft.ahead} change${state.draft.ahead === 1 ? '' : 's'} to the live site? It updates about 2 minutes later.`, 'Yes, publish', () => action('publish', {}, 'Publishing…'));
+  const n = `${state.draft.ahead} change${state.draft.ahead === 1 ? '' : 's'}`;
+  if (b.id === 'publish' && b.dataset.draftYear) confirmBox('draft-confirm', `Publish ${n} to the ${b.dataset.draftYear} draft? The live site doesn’t change.`, 'Yes, publish', () => action('publish', {}, 'Publishing…'));
+  else if (b.id === 'publish') confirmBox('draft-confirm', `Publish ${n} to the live site? It updates about 2 minutes later.`, 'Yes, publish', () => action('publish', {}, 'Publishing…'));
   if (b.id === 'discard') confirmBox('draft-confirm', 'Discard every unpublished change in the draft? This can’t be undone.', 'Yes, discard', () => action('discard', {}, 'Discarding…'));
 });
 // Moving between sections keeps unsaved edits: they live in cfg until saved.

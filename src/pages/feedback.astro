@@ -1,8 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
 import Form from '../components/Form.astro';
-import { current } from '../lib/years.js';
-const { event, communities } = current;
+import { current, communitiesFor } from '../lib/years.js';
+const { event } = current;
+const communities = communitiesFor(current)?.communities || [];
 ---
 <Base title="Feedback">
   <header class="page-head on-dark"><div class="in">

@@ -115,10 +115,12 @@ export function makeYear(config, raw, { base = '', archived = false, today } = {
   const tickets = { note: config.tickets?.note || '', tiers: tierList, current: tierList[ci] || null, next: tierList[ci + 1] || null };
 
   // ---- Program data ----
-  const communities = config.communities || [];
+  // Every community in the config maps talks to ribbons; only the ones shown (show isn't false,
+  // or they have talks this year) are listed on the site. New years start with none shown.
+  const allCommunities = config.communities || [];
   const speakers = withSlugs([...data.speakers].sort((a, b) => a.name.localeCompare(b.name)), 'name');
   const speakerById = new Map(speakers.map((s) => [s.id, s]));
-  const byTag = new Map(communities.map((c) => [c.tag, c]));
+  const byTag = new Map(allCommunities.map((c) => [c.tag, c]));
   const communityOf = (s) => {
     const tag = s.tags.find((t) => t.category === 'group')?.name;
     return tag ? byTag.get(tag) || { name: tag, slug: slugify(tag), color: '#303086' } : null;
@@ -130,6 +132,7 @@ export function makeYear(config, raw, { base = '', archived = false, today } = {
   }));
   const talks = sessions.filter((s) => !s.service);
   const hasProgram = talks.length > 0;
+  const communities = allCommunities.filter((c) => c.show !== false || talks.some((t) => t.community?.slug === c.slug));
 
   const fmtTime = (iso) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz }).replace(/\s?(AM|PM)/, (m) => ' ' + m.trim().toLowerCase());
   const fmtClock = (iso) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: tz }).replace(/\s?(AM|PM)/, '');

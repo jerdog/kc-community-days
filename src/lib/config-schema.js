@@ -107,6 +107,7 @@ export function validateConfig(c, { archived = false } = {}) {
     if (!HEX.test(g.color || '')) err(`communities.${i}.color`, 'Use a color like #b3261e.');
     else if (contrast(g.color) < 4.5) err(`communities.${i}.color`, `White text on this color is ${contrast(g.color).toFixed(1)}:1; it needs 4.5:1. Pick a darker color.`);
     if (g.url && !isUrl(g.url)) err(`communities.${i}.url`, 'Enter a full https:// link.');
+    if (g.show !== undefined && typeof g.show !== 'boolean') err(`communities.${i}.show`, 'Use true or false.');
   });
 
   // sponsors

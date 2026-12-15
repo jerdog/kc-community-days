@@ -88,6 +88,10 @@ html:has(body.admin) { scroll-padding-top: 24px; scroll-padding-bottom: 96px } /
 .item-rib::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--c); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%) }
 .item-sum { color: var(--sub); font-size: 15px; flex: 1 1 200px }
 .item-body { display: grid; gap: 12px }
+.row-check { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 700 }
+.row-check input { width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--indigo) }
+.year-link { margin: 4px 0 0 }
+.year-link a { display: inline-block; padding-block: 4px; font-weight: 700 }
 .item-actions { display: flex; flex-wrap: wrap; gap: 8px }
 .checks { display: flex; flex-wrap: wrap; gap: 6px 18px }
 .checks label { display: inline-flex; gap: 8px; align-items: center; min-height: 32px; font-weight: 400 }

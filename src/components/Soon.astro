@@ -1,0 +1,13 @@
+---
+// "Coming soon" notice for a section with no current-year content yet. When `from` (an
+// earlier year) is given, it also says plainly that what follows is that year's content.
+// `what` is the plural or singular noun ("speakers", "program"); `one` picks "is" over "are".
+const { y, what, from = null, one = false, class: cls } = Astro.props;
+---
+<div class:list={['soon', cls]} role="note">
+  <p class="soon-lab">Coming soon</p>
+  <div class="soon-body">
+    <p><strong>The {y.year} {what} {one ? 'isn’t' : 'aren’t'} announced yet.</strong> <slot /></p>
+    {from && <p>Until then, what you see below is from <strong>last year’s event ({from.year})</strong>, not {y.year}.</p>}
+  </div>
+</div>

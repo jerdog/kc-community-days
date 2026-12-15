@@ -1,6 +1,7 @@
 ---
 import { ribbonVars } from '../lib/config-schema.js';
 import Base from '../layouts/Base.astro';
+import Soon from '../components/Soon.astro';
 import { communitiesFor } from '../lib/years.js';
 const { y } = Astro.props;
 // Before any community is shown for this year, list last year's (labelled) instead.
@@ -17,6 +18,7 @@ const email = y.event.contactEmail;
     <p>{y.event.name} is built by Kansas City's meetup groups. Each one brings its own talks. {from === y ? 'Find yours, then go meet the others.' : `The communities taking part in ${y.year} will be listed here as they sign on.`}</p>
   </div></header>
   <div class="sec"><div class="in">
+    {isFallback && <Soon y={y} what="communities" from={from}>Groups taking part in {y.year} will be listed here as they sign on.</Soon>}
     {isFallback && <div class="sec-h"><h2>Communities that took part in {from.year}</h2></div>}
     <ul class="comm-list">
       {list.map((c) => {

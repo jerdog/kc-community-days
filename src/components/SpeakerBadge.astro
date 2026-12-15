@@ -1,13 +1,14 @@
 ---
 import { ribbonVars } from '../lib/config-schema.js';
 // Speaker badge with one ribbon per community the speaker gave a talk for.
-const { speaker, y, link = true, headingLevel = 3, eager = false } = Astro.props;
+// `stamp` (a year) prints "<year> event" on the badge strip when it's carried over from last year.
+const { speaker, y, link = true, headingLevel = 3, eager = false, stamp = null } = Astro.props;
 const communities = y.speakerCommunities(speaker.id);
 const H = `h${headingLevel}`;
 ---
 <li class="badge">
   <div class="card">
-    <div class="role" aria-hidden="true">SPEAKER</div>
+    <div class="role" aria-hidden="true">SPEAKER{stamp && <span class="role-yr">{stamp} event</span>}</div>
     {speaker.photo ? <img src={speaker.photo} alt="" width="200" height="200" loading={eager ? 'eager' : 'lazy'} /> : <div style="aspect-ratio:1;background:var(--rule)"></div>}
     <div class="who">
       <H>{link ? <a href={y.link(`/speakers/${speaker.slug}/`)}>{speaker.name}</a> : speaker.name}</H>

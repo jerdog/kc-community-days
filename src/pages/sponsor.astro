@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Form from '../components/Form.astro';
+import Soon from '../components/Soon.astro';
 import { current, previous, communitiesFor } from '../lib/years.js';
 const { event } = current;
 const groupCount = communitiesFor(current)?.communities.length || 0;
@@ -16,10 +17,11 @@ const sponsors = shown?.sponsors || [];
   </div></header>
 
   <section class="sec" aria-labelledby="thanks-h"><div class="in">
-    <div class="sec-h"><h2 id="thanks-h">{shown ? `${shown.year} sponsors` : `${event.year} sponsors`}</h2></div>
+    <div class="sec-h"><h2 id="thanks-h">{shown && shown !== current ? `Last year's sponsors (${shown.year})` : `${event.year} sponsors`}</h2></div>
+    {shown !== current && <Soon y={current} what="sponsors" from={shown}>Sponsorship for {current.year} is open: <a href="#ask-h">talk to us</a> about joining them.</Soon>}
     {sponsors.map((t) => (
       <>
-        <h3 class="tier-h">{t.tier}</h3>
+        <h3 class="tier-h">{t.tier}{shown !== current && ` (${shown.year})`}</h3>
         <ul class="logos">
           {t.items.map((s) => {
             const img = <img src={s.logo} alt={s.name} loading="lazy" />;

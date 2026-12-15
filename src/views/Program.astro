@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import SessionRow from '../components/SessionRow.astro';
+import Soon from '../components/Soon.astro';
 import { previous } from '../lib/years.js';
 const { y } = Astro.props;
 const { event, talks, rooms } = y;
@@ -17,9 +18,9 @@ const fallback = !y.archived && previous?.hasProgram ? previous : null;
   </div></header>
 
   {!y.hasProgram && (
-    <div class="sec"><div class="in prose">
-      <p>The {event.year} program hasn't been announced yet. <a href="#signup">Sign up for updates</a> to hear when it is.</p>
-      {fallback && <p>Meanwhile, browse <a href={fallback.link('/program/')}>the {fallback.year} program</a>.</p>}
+    <div class="sec"><div class="in">
+      <Soon y={y} what="program" one>Talks will appear here once they're selected. <a href="#signup">Get updates</a> to hear when it's out.</Soon>
+      {fallback && <p>Curious what it looks like? Browse <a href={fallback.link('/program/')}>last year's {fallback.year} program</a>.</p>}
     </div></div>
   )}
   {y.hasProgram && <div class="sec"><div class="in">

@@ -163,18 +163,18 @@
       "items": []
     },
     {
-      "tier": "Community partner",
-      "badge": "PARTNER",
-      "ribbon": "#303086",
-      "items": []
-    },
-    {
       "tier": "Silver",
       "badge": "SILVER SPONSOR",
       "ribbon": "#c6c6c8",
       "items": [],
       "text": "dark",
       "hero": true
+    },
+    {
+      "tier": "Community partner",
+      "badge": "PARTNER",
+      "ribbon": "#303086",
+      "items": []
     }
   ],
   "links": {

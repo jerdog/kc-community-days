@@ -43,6 +43,23 @@ await page.addScriptTag({ content: axeSource });
 const axe = await page.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
 check(axe.violations.length === 0, `admin page has no axe WCAG 2.2 AA violations${axe.violations.length ? `: ${axe.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', ')}` : ''}`);
 
+// One section per screen: the sidebar moves between sections and focus follows
+check((await page.locator('#page-h').textContent()) === 'Event & venue', 'settings open on the first section');
+check((await page.locator('#settings .admin-sec').count()) === 1, 'only one section is on screen');
+await page.locator('#side').getByRole('link', { name: /Communities/ }).click();
+await page.waitForSelector('#sec-communities');
+check((await page.evaluate(() => document.activeElement.id)) === 'page-h' && (await page.locator('#page-h').textContent()) === 'Communities', 'choosing a section shows it and moves focus to its heading');
+check((await page.locator('#side [aria-current="page"]').textContent()).startsWith('Communities'), 'the sidebar marks the current section');
+check(!(await page.locator('#f-communities-0-name').count()), 'list items start closed');
+await page.getByRole('button', { name: 'Edit Agile KC' }).click();
+check(await page.locator('#f-communities-0-name').isVisible(), 'Edit opens one item');
+check((await page.getByRole('button', { name: 'Close Agile KC' }).getAttribute('aria-expanded')) === 'true', 'and its button says it is open');
+await page.setViewportSize({ width: 320, height: 800 });
+check(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), 'settings page reflows at 320px');
+await page.setViewportSize({ width: 1280, height: 900 });
+await page.locator('#side').getByRole('link', { name: /Event/ }).click();
+await page.waitForSelector('#sec-event');
+
 // Save a change → draft
 await page.getByLabel('Tagline').fill('Kansas City’s meetups, one roof. (admin test)');
 await page.locator('#sec-event').getByRole('button', { name: 'Save to draft' }).click();
@@ -53,24 +70,34 @@ check(!(await mockFile('site.config.json', 'main')).includes('(admin test)'), 'm
 check(await page.getByText('1 unpublished change in the draft').isVisible(), 'draft bar shows 1 unpublished change');
 
 // Validation: a ribbon color that fails contrast is refused, with the error tied to the field
+await page.locator('#side').getByRole('link', { name: /Communities/ }).click();
+await page.waitForSelector('#sec-communities');
+check(await page.getByRole('button', { name: 'Close Agile KC' }).isVisible(), 'an opened item stays open when coming back to its section');
 const color = page.locator('#f-communities-0-color');
 await color.fill('#ffff00');
-await page.locator('#sec-communities').getByRole('button', { name: 'Save to draft' }).click();
+check((await page.locator('#save-state').textContent()).includes('unsaved'), 'the save bar says there are unsaved changes');
+await page.locator('#side').getByRole('link', { name: /Event/ }).click();
+await page.waitForSelector('#sec-event');
+await page.locator('#sec-event').getByRole('button', { name: 'Save to draft' }).click();
 await page.waitForSelector('#error-summary:not([hidden])');
+check(await page.locator('#sec-communities').isVisible(), 'an error in another section brings that section up');
+check((await page.locator('#side').textContent()).includes('needs fixing'), 'the sidebar marks the section that needs fixing');
 check((await page.locator('#error-summary').textContent()).includes('4.5:1'), 'too-light ribbon color is reported in the error summary');
 check((await color.getAttribute('aria-invalid')) === 'true', 'the color field is marked invalid');
 check((await page.evaluate(() => document.activeElement.id)) === 'error-summary', 'focus moves to the error summary');
 await page.reload();
-await page.waitForSelector('#sec-event');
+await page.waitForSelector('.admin-sec');
 
 // Add and remove list items with announcements
+await page.locator('#side').getByRole('link', { name: /Organizers/ }).click();
+await page.waitForSelector('#sec-team');
 await page.locator('#sec-team').getByRole('button', { name: 'Add organizer' }).click();
 check((await announce()).includes('Organizer 6 added'), 'adding an organizer is announced');
 check((await page.evaluate(() => document.activeElement.textContent)).startsWith('Organizer 6'), 'focus moves to the new organizer');
 await page.locator('#sec-team').getByRole('button', { name: /Remove New organizer/ }).click();
 check((await announce()).includes('Removed New organizer'), 'removing is announced');
 await page.reload();
-await page.waitForSelector('#sec-event');
+await page.waitForSelector('.admin-sec');
 
 // Publish
 await page.getByRole('button', { name: 'Publish to the live site' }).click();
@@ -81,6 +108,10 @@ check(!(await refs())['admin-draft'], 'publishing removes the draft branch');
 
 // Upload a logo (1×1 PNG)
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+await page.locator('#side').getByRole('link', { name: /Sponsors/ }).click();
+await page.waitForSelector('#sec-sponsors');
+await page.getByRole('button', { name: 'Edit Bronze' }).click();
+await page.getByRole('button', { name: /^Edit Vindex/ }).click();
 await page.locator('[data-upload="f-sponsors-1-items-0-logo"]').setInputFiles({ name: 'New Logo.png', mimeType: 'image/png', buffer: png });
 await waitAnnounce(/Image uploaded/);
 const logoPath = await page.locator('#f-sponsors-1-items-0-logo').inputValue();
@@ -96,6 +127,12 @@ await waitAnnounce(/Draft discarded/);
 check(!(await refs())['admin-draft'], 'discarding removes the draft branch');
 
 // New year, step 1: start 2027 as a draft next to the live year
+await page.locator('.admin-nav').getByRole('link', { name: 'Years and backups' }).click();
+await page.waitForSelector('#sec-years');
+check((await page.locator('.admin-nav [aria-current="page"]').textContent()) === 'Years and backups', 'header nav marks the years page as current');
+await page.addScriptTag({ content: axeSource });
+const axeYears = await page.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
+check(axeYears.violations.length === 0, `years page has no axe WCAG 2.2 AA violations${axeYears.violations.length ? `: ${axeYears.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', ')}` : ''}`);
 await page.locator('#f-ny-year').fill('2027');
 await page.getByRole('button', { name: 'Start the new year as a draft' }).click();
 await page.getByRole('button', { name: 'Yes, start 2027' }).click();
@@ -106,9 +143,12 @@ check(JSON.parse(await mockFile('site.config.json', 'admin-next-year')).event.ye
 check((await page.locator('#sec-years').textContent()).includes('2027 draft'), 'Years section shows the 2027 draft');
 
 // Edit the draft year
+await page.locator('.admin-nav').getByRole('link', { name: 'Site settings' }).click();
+await page.waitForSelector('#sec-event');
 await page.getByRole('radio', { name: /2027/ }).check();
 await page.waitForSelector('.draft-year-note');
-check(!(await page.locator('#sec-team').count()) && !(await page.locator('#f-links-contactEmail').count()), 'shared settings are hidden while editing the draft year');
+const side = await page.locator('#side').textContent();
+check(!side.includes('Organizers') && !side.includes('Contact emails') && side.includes('2027 draft'), 'shared settings are hidden while editing the draft year');
 check((await page.locator('#f-event-year').getAttribute('readonly')) !== null, 'the draft’s year can’t be changed');
 await page.addScriptTag({ content: axeSource });
 const axeDraft = await page.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
@@ -123,6 +163,8 @@ check(JSON.parse(await mockFile('site.config.json', 'admin-next-year')).event.ta
 check(await page.getByRole('radio', { name: /2027/ }).isChecked(), 'still editing 2027 after saving');
 
 // New year, step 2: switch over
+await page.locator('.admin-nav').getByRole('link', { name: 'Years and backups' }).click();
+await page.waitForSelector('#sec-years');
 await page.getByRole('button', { name: 'Switch over to 2027' }).click();
 const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Yes, switch to 2027' }).click()]);
 await waitAnnounce(/2027 is the current year/);
@@ -159,7 +201,7 @@ await page.getByRole('button', { name: 'Yes, restore to draft' }).click();
 await page.waitForSelector('#error-summary:not([hidden])');
 check((await page.locator('#error-summary').textContent()).includes('isn’t a CommunityDays backup'), 'a file that isn’t a backup is refused');
 await page.reload();
-await page.waitForSelector('#sec-event');
+await page.waitForSelector('.admin-sec');
 
 // Delete a draft year (the restored backup brought one back)
 await page.getByRole('button', { name: 'Delete the 2027 draft' }).click();
@@ -209,14 +251,15 @@ await page.waitForSelector('#sec-event');
 
 // Sessionize import (real network), optional
 if (process.argv.includes('--import')) {
+  await page.locator('#side').getByRole('link', { name: /Program/ }).click();
   await page.locator('#f-sessionize-eventId').fill('295atto3');
   await page.locator('#sec-program').getByRole('button', { name: 'Import from Sessionize' }).click();
   await page.locator('#sec-program');
   check((await announce()).includes('Save your other changes'), 'import asks to save unsaved edits first');
   await page.reload();
-  await page.waitForSelector('#sec-event');
+  await page.waitForSelector('#sec-program');
   await page.evaluate(() => { const i = document.querySelector('#f-sessionize-eventId'); i.value = '295atto3'; i.dispatchEvent(new Event('input', { bubbles: true })); });
-  await page.locator('#sec-switches').getByRole('button', { name: 'Save to draft' }).click();
+  await page.locator('#sec-program').getByRole('button', { name: 'Save to draft' }).click();
   await waitAnnounce(/Saved to the draft|No changes to save/);
   await page.locator('#sec-program').getByRole('button', { name: 'Import from Sessionize' }).click();
   await waitAnnounce(/Imported \d+ speakers/);

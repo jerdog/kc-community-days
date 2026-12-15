@@ -16,7 +16,7 @@
     }
   },
   "features": {
-    "callForSpeakers": true,
+    "callForSpeakers": false,
     "registration": false,
     "program": true,
     "speakers": true

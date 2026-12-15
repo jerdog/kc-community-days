@@ -13,7 +13,7 @@ const n = y.lineupConfig.mobileCount;
 const hidden = Math.max(0, list.length - n);
 ---
 <div class="lineup-wrap">
-  {isFallback && <p class="lineup-lab" id="lineup-lab">Communities that took part in {from.year}</p>}
+  {isFallback && <p class="lineup-lab" id="lineup-lab"><b>{y.year} lineup coming soon.</b> Communities that took part in {from.year}:</p>}
   <ul class="lineup" id="lineup" aria-label={isFallback ? undefined : 'Participating communities'} aria-labelledby={isFallback ? 'lineup-lab' : undefined}>
     {list.map((c, i) => (
       <li class:list={{ extra: i >= n }}>

@@ -1,14 +1,15 @@
 ---
 import { ribbonVars } from '../lib/config-schema.js';
 // Sponsor badges: one per sponsor, tier on the strip and the ribbon.
-const { y, headingLevel = 3 } = Astro.props;
+// `stamp` (a year) prints "<year> event" on the badge strip when they're carried over from last year.
+const { y, headingLevel = 3, stamp = null } = Astro.props;
 const H = `h${headingLevel}`;
 ---
 <ul class="sbadges">
   {y.sponsors.flatMap((t) => t.items.map((s) => (
     <li class="badge sponsor" style={ribbonVars(t.ribbon || '#303086', t.text)}>
       <div class="card">
-        <div class:list={['role', { gold: t.gold }]} aria-hidden="true">{t.badge || t.tier.toUpperCase()}</div>
+        <div class:list={['role', { gold: t.gold }]} aria-hidden="true">{t.badge || t.tier.toUpperCase()}{stamp && <span class="role-yr">{stamp} event</span>}</div>
         <div class="logo"><img src={s.logo} alt="" loading="lazy" /></div>
         <H class="nm">{s.url ? <a href={s.url}>{s.name}</a> : s.name}</H>
       </div>

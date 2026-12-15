@@ -17,7 +17,7 @@ const path = Astro.url.pathname;
 const current = (href) => (!y.archived && (path === href || (href !== '/' && path.startsWith(href))) ? 'page' : undefined);
 // Footer sponsors: this year's, or last year's (labelled) until new sponsors are added.
 const footSponsors = y.hasSponsors ? y : !y.archived && previous?.hasSponsors ? previous : null;
-const footSponsorsLabel = footSponsors === y ? 'Made possible by' : `Thanks to our ${footSponsors?.year} sponsors`;
+const footSponsorsLabel = footSponsors === y ? 'Made possible by' : `Thanks to last year's ${footSponsors?.year} sponsors. ${y.year} sponsors coming soon.`;
 ---
 <!doctype html>
 <html lang="en">

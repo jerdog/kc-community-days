@@ -7,6 +7,7 @@ import SessionRow from '../components/SessionRow.astro';
 import SpeakerBadge from '../components/SpeakerBadge.astro';
 import SponsorBadges from '../components/SponsorBadges.astro';
 import SponsorLogos from '../components/SponsorLogos.astro';
+import Soon from '../components/Soon.astro';
 import { previous } from '../lib/years.js';
 
 const { y } = Astro.props;
@@ -50,7 +51,7 @@ const prevProgram = !y.archived && !y.hasProgram && previous?.hasProgram ? previ
       <div>
         <p class="when">
           {event.dates.known
-            ? <><span><b>{event.dates.days}</b> {event.dates.label}</span>{event.venue?.host && <span><b>at</b> {event.venue.host}, {event.venue.city}</span>}</>
+            ? <><span><b>{event.dates.days}</b> {event.dates.label}</span>{event.venue?.host && <span><b>at</b> {event.venue.host}{event.venue.city && `, ${event.venue.city}`}</span>}</>
             : <span><b>{y.year}</b> Dates coming soon</span>}
         </p>
         <h1 id="hero-h">CommunityDays <span>KC</span>{y.archived && <span class="hero-year"> {y.year}</span>}</h1>
@@ -118,29 +119,31 @@ const prevProgram = !y.archived && !y.hasProgram && previous?.hasProgram ? previ
       </div>
     </div></section>
   ) : !y.archived && (
-    <section class="sec" aria-labelledby="soon-h"><div class="in prose">
-      <h2 id="soon-h" style="font-size:clamp(30px,4vw,44px);font-weight:900;font-stretch:118%">The program is on its way</h2>
-      <p>Talks and speakers for {event.name} {y.year} will appear here once they're selected.</p>
-      {prevProgram && <p>Meanwhile, browse <a href={prevProgram.link('/program/')}>the {prevProgram.year} program</a>.</p>}
+    <section class="sec" aria-labelledby="soon-h"><div class="in">
+      <div class="sec-h"><h2 id="soon-h">{y.year} program</h2></div>
+      <Soon y={y} what="program" one>{`Talks for ${event.name} ${y.year} will`} appear here once they're selected. <a href="#signup">Get updates</a> to hear when it's out.</Soon>
+      {prevProgram && <p>Curious what it looks like? Browse <a href={prevProgram.link('/program/')}>last year's {prevProgram.year} program</a>.</p>}
     </div></section>
   )}
 
   {features.speakers && featured.length > 0 && (
     <section class="sec" aria-labelledby="spk-h"><div class="in">
       <div class="sec-h">
-        <h2 id="spk-h">{spk === y ? 'Speakers' : `${spk.year} speakers`}</h2>
+        <h2 id="spk-h">{spk === y ? 'Speakers' : `Last year's speakers (${spk.year})`}</h2>
         <a class="lnk" href={spk.link('/speakers/')}>{`All ${spk.speakers.length} ${spk === y ? '' : `${spk.year} `}speakers`}</a>
       </div>
-      {spk !== y && <p class="sub" style="margin:-14px 0 26px">Last year's lineup. {y.year} speakers will be announced after talks are selected.</p>}
-      <ul class="badges">{featured.map((p) => <SpeakerBadge speaker={p} y={spk} />)}</ul>
+      {spk !== y && <Soon y={y} what="speakers" from={spk}>They'll be announced once talks are selected.</Soon>}
+      <ul class="badges">{featured.map((p) => <SpeakerBadge speaker={p} y={spk} stamp={spk === y ? null : spk.year} />)}</ul>
     </div></section>
   )}
 
   {spons && (
     <section class="sec" aria-labelledby="spons-h"><div class="in">
-      <div class="sec-h"><h2 id="spons-h">{spons === y ? 'Sponsors' : `${spons.year} sponsors`}</h2>{!y.archived && <a class="lnk" href="/sponsor/">Become a sponsor</a>}</div>
-      <p class="sub" style="margin:-14px 0 26px">{spons === y ? `Thank you to the organizations behind ${event.name}${y.archived ? ` ${y.year}` : ''}.` : `Thank you to last year's sponsors. Sponsorship for ${y.year} is open.`}</p>
-      <SponsorBadges y={spons} />
+      <div class="sec-h"><h2 id="spons-h">{spons === y ? 'Sponsors' : `Last year's sponsors (${spons.year})`}</h2>{!y.archived && <a class="lnk" href="/sponsor/">Become a sponsor</a>}</div>
+      {spons === y
+        ? <p class="sub" style="margin:-14px 0 26px">Thank you to the organizations behind {event.name}{y.archived ? ` ${y.year}` : ''}.</p>
+        : <Soon y={y} what="sponsors" from={spons}>Sponsorship for {y.year} is open: <a href="/sponsor/">become a sponsor</a>.</Soon>}
+      <SponsorBadges y={spons} stamp={spons === y ? null : spons.year} />
     </div></section>
   )}
 </Base>

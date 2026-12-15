@@ -15,13 +15,14 @@
   // ADMIN_USERS allowlist (GitHub user IDs or usernames, comma-separated). keep_vars stops
   // deploys from deleting dashboard variables that aren't listed in this file.
   "keep_vars": true,
+  "preview_urls": true,
   "vars": {
     "ADMIN_ORIGIN": "https://communitydays.info",
     "ADMIN_REPO": "jerdog/kc-community-days",
     "ADMIN_BRANCH": "main",
     "ADMIN_DRAFT_BRANCH": "admin-draft",
     "GITHUB_CLIENT_ID": "Ov23lijv58f52CbF23V0",
-    "PREVIEW_URL_TEMPLATE": "https://{branch}.preview.communitydays.info"
+    "PREVIEW_URL_TEMPLATE": "https://{branch}-communitydays.jerdog.workers.dev"
   },
   "d1_databases": [
     {
@@ -56,13 +57,12 @@
   // The site's own domain (the zone is on Cloudflare). Deploys create the DNS records and
   // certificates; a deploy fails if another DNS record already uses either name. A Redirect
   // Rule on the zone sends www to the bare domain (README, "Domain").
-  // preview.communitydays.info serves branch previews only ("enabled": false keeps
-  // production off it): each branch gets <branch>.preview.communitydays.info, with a
-  // wildcard DNS record and certificate Cloudflare creates. PREVIEW_URL_TEMPLATE above
-  // must match.
+  // Branch previews are on workers.dev: <branch>-communitydays.jerdog.workers.dev
+  // ("preview_urls" above). PREVIEW_URL_TEMPLATE above must match. A preview-only custom
+  // domain (preview.communitydays.info) was tried in December 2026, but every hostname on
+  // it served the production Worker, so it was removed.
   "routes": [
     { "pattern": "communitydays.info", "custom_domain": true },
-    { "pattern": "www.communitydays.info", "custom_domain": true },
-    { "pattern": "preview.communitydays.info", "custom_domain": true, "previews_enabled": true, "enabled": false }
+    { "pattern": "www.communitydays.info", "custom_domain": true }
   ]
 }

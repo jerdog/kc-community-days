@@ -235,6 +235,7 @@ fieldset input[type=checkbox], fieldset input[type=radio], label.check input { w
 .on-dark .logo-tile:focus-visible { outline-color: var(--gold) }
 .presented { padding-bottom: 36px; display: grid; gap: 10px }
 .presented-lab { font: 700 14px var(--mono); color: var(--gold) }
+.lineup-lab { font: 700 14px var(--mono); color: var(--gold); margin: 0 0 10px }
 .foot-sponsors { grid-column: 1 / -1; display: grid; gap: 12px; padding-bottom: 28px; border-bottom: 1px solid #34336a }
 .site-foot .foot-sponsors h2 { font: 700 15px var(--mono); letter-spacing: 0; color: #c9c8e0; margin: 0 }
 

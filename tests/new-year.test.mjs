@@ -24,6 +24,8 @@ test('startDraftYear writes only drafts/<year>/ and leaves the live config alone
   assert.equal(d.sessionize.eventId, null);
   assert.equal(d.links.tickets, null);
   assert.ok(d.sponsors.every((t) => t.items.length === 0));
+  assert.equal(d.communities.length, live.communities.length, 'communities carry over');
+  assert.ok(d.communities.every((c) => c.show === false), 'but start hidden');
   assert.equal(d.nav, undefined, 'shared settings are not copied into the draft');
   assert.equal(d.team, undefined);
   assert.equal(d.links.contactEmail, undefined);

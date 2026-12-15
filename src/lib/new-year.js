@@ -13,7 +13,7 @@
 //      src/data/sessionize.json           the draft's Sessionize data
 //      drafts/<year>/                     removed
 //
-// A new draft keeps communities, lineup, ticket tiers, venue and sponsor tier settings. It
+// A new draft keeps communities (hidden until shown again), lineup, ticket tiers, venue and sponsor tier settings. It
 // clears dates (unless given), the Sessionize event, ticket and call-for-speakers links, and
 // sponsor items; turns call for speakers and registration off; and moves ticket deadlines
 // forward a year.
@@ -79,6 +79,8 @@ export function startDraftYear(config, { year, start = null, end = null }, { arc
   next.sessionize = { ...next.sessionize, eventId: null };
   next.tickets = { ...next.tickets, tiers: (next.tickets?.tiers || []).map((t) => (t.until ? { ...t, until: plusYear(t.until) } : t)) };
   next.sponsors = (next.sponsors || []).map((t) => ({ ...t, items: [] }));
+  // Communities carry over but start hidden; tick “Show” in the admin as each one signs on.
+  next.communities = (next.communities || []).map((c) => ({ ...c, show: false }));
 
   return {
     liveYear,

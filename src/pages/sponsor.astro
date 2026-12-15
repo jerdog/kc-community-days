@@ -1,8 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
 import Form from '../components/Form.astro';
-import { current, previous } from '../lib/years.js';
-const { event, communities } = current;
+import { current, previous, communitiesFor } from '../lib/years.js';
+const { event } = current;
+const groupCount = communitiesFor(current)?.communities.length || 0;
 // Until this year's sponsors are added, show last year's (labelled).
 const shown = current.hasSponsors ? current : previous?.hasSponsors ? previous : null;
 const sponsors = shown?.sponsors || [];
@@ -10,7 +11,7 @@ const sponsors = shown?.sponsors || [];
 <Base title="Sponsor" sponsorStrip={false} description={`Sponsor ${event.name} and reach Kansas City's tech community.`}>
   <header class="page-head on-dark"><div class="in">
     <h1>Sponsor</h1>
-    <p>Put your company in front of {communities.length} Kansas City tech communities at once.</p>
+    <p>Put your company in front of {groupCount > 1 ? `${groupCount} ` : ''}Kansas City tech communities at once.</p>
     <p><a class="btn gold" href={event.prospectusUrl}>Download the prospectus<span class="visually-hidden"> (PDF)</span></a></p>
   </div></header>
 

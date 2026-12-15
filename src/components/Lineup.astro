@@ -2,16 +2,21 @@
 // Homepage list of communities as ribbons. Order and the phone cut-off come from
 // `lineup` in site.config.json. On phones only the first `mobileCount` show until
 // "Show all" is pressed; without JavaScript every community is listed.
+// Before any community is shown for the current year, last year's are listed, labelled.
+import { communitiesFor } from '../lib/years.js';
 const { y } = Astro.props;
-const list = y.lineup();
+const from = communitiesFor(y);
+const isFallback = from && from !== y;
+const list = from ? from.lineup() : [];
 const n = y.lineupConfig.mobileCount;
 const hidden = Math.max(0, list.length - n);
 ---
 <div class="lineup-wrap">
-  <ul class="lineup" id="lineup" aria-label="Participating communities">
+  {isFallback && <p class="lineup-lab" id="lineup-lab">Communities that took part in {from.year}</p>}
+  <ul class="lineup" id="lineup" aria-label={isFallback ? undefined : 'Participating communities'} aria-labelledby={isFallback ? 'lineup-lab' : undefined}>
     {list.map((c, i) => (
       <li class:list={{ extra: i >= n }}>
-        <a class="rib" href={y.link(`/communities/${c.slug}/`)} style={`--c:${c.color}`}>{c.name}</a>
+        <a class="rib" href={from.link(`/communities/${c.slug}/`)} style={`--c:${c.color}`}>{c.name}</a>
       </li>
     ))}
   </ul>

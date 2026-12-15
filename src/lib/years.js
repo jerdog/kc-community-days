@@ -40,6 +40,10 @@ for (const [path, draft] of Object.entries(import.meta.glob('../../drafts/*/conf
 // The most recent past year: used when the current year has no speakers or sponsors yet.
 export const previous = archives[0] || null;
 
+// Whose communities to list for year y: its own, or, before any are shown for the current year,
+// the most recent past year's (labelled with that year where shown).
+export const communitiesFor = (y) => (y.communities.length ? y : !y.archived && previous?.communities.length ? previous : null);
+
 // Settings that are not tied to a year.
 export const site = {
   nav: config.nav.filter((n) => !n.feature || current.features[n.feature] !== false),

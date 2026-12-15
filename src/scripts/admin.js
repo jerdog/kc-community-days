@@ -302,7 +302,7 @@ function yearsHtml() {
   return `${head}
     <h3>${next.year} draft</h3>
     <p><strong>${next.year}</strong> is being drafted (${esc(dates)}). It isn’t on the live site. To edit it, choose ${next.year} under “Working on” in <a href="/admin/">Site settings</a>.</p>
-    <p>The ${next.year} preview shows the whole site as it will look after switching over, with ${y} already archived at <code>/${y}/</code>. It includes unpublished changes and rebuilds about 2 minutes after each change to the ${next.year} draft.</p>
+    <p>The ${next.year} preview shows the whole site as it will look after switching over, with ${y} already archived at <code>/${y}/</code>. It includes unpublished changes and rebuilds on its own about 2 minutes after each change to the ${next.year} draft and after each update to the site’s code. If it looks out of date (missing a recent change), press Rebuild preview and wait 2 minutes.</p>
     <p class="btn-row">${next.previewUrl ? newTab(next.previewUrl, `Open the ${next.year} preview`) : ''}<button type="button" class="btn outline" id="rebuild-preview">Rebuild preview</button></p>
     <h3>Switch over to ${next.year}</h3>
     <p>First saves a backup (in the database, and downloaded to your computer). Then, in the draft, archives ${y} at <code>/${y}/</code> and makes ${next.year} the live year. Nothing changes on the live site until you publish.</p>
@@ -315,7 +315,9 @@ function yearSwitchHtml() {
   if (!next) return '';
   const opt = (value, label, sub) => `<label class="year-opt"><input type="radio" name="editing" value="${value}" ${String(editing ?? '') === value ? 'checked' : ''}> <span><strong>${label}</strong> <span class="sub">${sub}</span></span></label>`;
   const link = editing
-    ? next.previewUrl ? `<p class="year-link">${newTab(next.previewUrl, `Open the ${editing} preview`, 'link')}</p>` : ''
+    ? `${next.previewUrl ? `<p class="year-link">${newTab(next.previewUrl, `Open the ${editing} preview`, 'link')}</p>` : ''}
+      <p class="year-help sub">The preview shows the whole site as it will look after switching over to ${editing}. It rebuilds on its own about 2 minutes after each save here and after each update to the site’s code. If it looks out of date, rebuild it now and wait 2 minutes.</p>
+      <p class="btn-row"><button type="button" class="btn outline small" id="rebuild-preview">Rebuild preview</button></p>`
     : `<p class="year-link">${newTab('/', 'Open the live site', 'link')}</p>`;
   return `<fieldset class="year-switch"><legend>Working on</legend>
     ${opt('', String(state.config.event.year), 'live site')}

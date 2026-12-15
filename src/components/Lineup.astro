@@ -1,4 +1,5 @@
 ---
+import { ribbonVars } from '../lib/config-schema.js';
 // Homepage list of communities as ribbons. Order and the phone cut-off come from
 // `lineup` in site.config.json. On phones only the first `mobileCount` show until
 // "Show all" is pressed; without JavaScript every community is listed.
@@ -16,7 +17,7 @@ const hidden = Math.max(0, list.length - n);
   <ul class="lineup" id="lineup" aria-label={isFallback ? undefined : 'Participating communities'} aria-labelledby={isFallback ? 'lineup-lab' : undefined}>
     {list.map((c, i) => (
       <li class:list={{ extra: i >= n }}>
-        <a class="rib" href={from.link(`/communities/${c.slug}/`)} style={`--c:${c.color}`}>{c.name}</a>
+        <a class="rib" href={from.link(`/communities/${c.slug}/`)} style={ribbonVars(c.color, c.text)}>{c.name}</a>
       </li>
     ))}
   </ul>

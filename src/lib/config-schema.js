@@ -21,6 +21,23 @@ export function contrast(a, b = '#ffffff') {
   return (x + 0.05) / (y + 0.05);
 }
 
+// Ribbon text is white unless the ribbon sets text: 'dark' (for light ribbon colors).
+// Ratios are cut (never rounded up) to two decimals, so a color shown as 4.50:1 really passes.
+export const ratioText = (r) => `${(Math.floor(r * 100) / 100).toFixed(2)}:1`;
+export const INK = '#16153f';
+export const ribbonText = (text) => (text === 'dark' ? INK : '#ffffff');
+// Inline CSS variables for a ribbon: --c background, --ct text.
+export const ribbonVars = (color, text) => `--c:${color};--ct:${text === 'dark' ? 'var(--ink)' : 'var(--white)'}`;
+// Check a ribbon color against its text color; returns an error message or null.
+function ribbonError(color, text, example) {
+  if (!HEX.test(color || '')) return `Use a color like ${example}.`;
+  const ratio = contrast(color, ribbonText(text));
+  if (ratio >= 4.5) return null;
+  return text === 'dark'
+    ? `Dark text on this color is ${ratioText(ratio)}; it needs 4.5:1. Pick a lighter color, or turn off dark text.`
+    : `White text on this color is ${ratioText(ratio)}; it needs 4.5:1. Pick a darker color, or use dark text.`;
+}
+
 const isUrl = (v) => typeof v === 'string' && (/^https?:\/\/[^\s]+$/.test(v) || /^\/[^\s]*$/.test(v));
 const isDate = (v) => typeof v === 'string' && DATE.test(v) && !Number.isNaN(new Date(`${v}T12:00:00Z`).getTime());
 const str = (v) => typeof v === 'string' && v.trim().length > 0;
@@ -104,8 +121,9 @@ export function validateConfig(c, { archived = false } = {}) {
     if (!str(g.tag)) err(`communities.${i}.tag`, 'Enter the group name used in Sessionize.');
     else if (tags.has(g.tag)) err(`communities.${i}.tag`, 'Another community already uses this Sessionize group.');
     tags.add(g.tag);
-    if (!HEX.test(g.color || '')) err(`communities.${i}.color`, 'Use a color like #b3261e.');
-    else if (contrast(g.color) < 4.5) err(`communities.${i}.color`, `White text on this color is ${contrast(g.color).toFixed(1)}:1; it needs 4.5:1. Pick a darker color.`);
+    if (g.text !== undefined && !['dark', 'white'].includes(g.text)) err(`communities.${i}.text`, 'Use "dark" or "white".');
+    const colorErr = ribbonError(g.color, g.text, '#b3261e');
+    if (colorErr) err(`communities.${i}.color`, colorErr);
     if (g.url && !isUrl(g.url)) err(`communities.${i}.url`, 'Enter a full https:// link.');
     if (g.show !== undefined && typeof g.show !== 'boolean') err(`communities.${i}.show`, 'Use true or false.');
   });
@@ -113,8 +131,9 @@ export function validateConfig(c, { archived = false } = {}) {
   // sponsors
   (c.sponsors || []).forEach((t, i) => {
     if (!str(t.tier)) err(`sponsors.${i}.tier`, 'Enter a tier name.');
-    if (t.ribbon && !HEX.test(t.ribbon)) err(`sponsors.${i}.ribbon`, 'Use a color like #7a5a00.');
-    else if (t.ribbon && contrast(t.ribbon) < 4.5) err(`sponsors.${i}.ribbon`, `White text on this color is ${contrast(t.ribbon).toFixed(1)}:1; it needs 4.5:1.`);
+    if (t.text !== undefined && !['dark', 'white'].includes(t.text)) err(`sponsors.${i}.text`, 'Use "dark" or "white".');
+    const ribbonErr = t.ribbon ? ribbonError(t.ribbon, t.text, '#7a5a00') : null;
+    if (ribbonErr) err(`sponsors.${i}.ribbon`, ribbonErr);
     (t.items || []).forEach((s, j) => {
       if (!str(s.name)) err(`sponsors.${i}.items.${j}.name`, 'Enter the sponsor name.');
       if (!str(s.logo)) err(`sponsors.${i}.items.${j}.logo`, 'Upload or enter a logo.');

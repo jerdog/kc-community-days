@@ -2,7 +2,7 @@
 // /admin/api endpoints in worker/admin/routes.js.
 // The form is generated from SECTIONS below; every field has a visible label, optional help
 // text, and an error message tied to it (aria-describedby / aria-invalid).
-import { validateConfig, contrast, FEATURES } from '../lib/config-schema.js';
+import { validateConfig, contrast, ratioText, ribbonText, FEATURES } from '../lib/config-schema.js';
 
 // ---------------------------------------------------------------- field definitions
 const f = (type, key, label, opts = {}) => ({ type, key, label, ...opts });
@@ -70,7 +70,7 @@ const SECTIONS = [
           f('text', 'name', 'Name'),
           f('text', 'slug', 'Web address name', { help: 'Lowercase with dashes; the page is /communities/<this>/.' }),
           f('text', 'tag', 'Sessionize group', { help: 'Exactly as the “group” category is spelled in Sessionize.' }),
-          f('color', 'color', 'Ribbon color'),
+          f('color', 'color', 'Ribbon color', { textKey: 'text' }),
           f('text', 'fullName', 'Full name (optional)'),
           f('url', 'url', 'Website (optional)'),
           f('image', 'logo', 'Logo (optional)', { kind: 'community' }),
@@ -87,7 +87,7 @@ const SECTIONS = [
         fields: [
           f('text', 'tier', 'Tier name', { help: 'For example Gold.' }),
           f('text', 'badge', 'Badge label', { help: 'Shown on the badge strip, for example GOLD SPONSOR.' }),
-          f('color', 'ribbon', 'Ribbon color'),
+          f('color', 'ribbon', 'Ribbon color', { textKey: 'text' }),
           f('bool', 'gold', 'Gold badge strip'),
           f('bool', 'hero', 'Show in the homepage hero (“Presented with support from”)'),
           f('list', 'items', 'Sponsors in this tier', {
@@ -186,12 +186,17 @@ function fieldHtml(fd, path, value, level = 2) {
       return `<div class="field"><label for="${id}">${esc(fd.label)}</label>${help}<select ${common}>${fd.options.map(([v, l]) => `<option value="${esc(v)}" ${String(value ?? '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>${err}</div>`;
     case 'color': {
       const ok = /^#[0-9a-f]{6}$/i.test(value || '');
-      const ratio = ok ? contrast(value) : 0;
+      const tpath = fd.textKey ? path.split('.').slice(0, -1).concat(fd.textKey).join('.') : '';
+      const dark = tpath && get(cfg, tpath) === 'dark';
+      // The dark-text box only appears once white text fails (or it is already on).
+      const offer = tpath && (dark || (ok && contrast(value) < 4.5));
+      const st = colorState(ok ? value : '', dark);
       return `<div class="field color"><label for="${id}">${esc(fd.label)}</label>${help}
         <div class="color-row"><input type="color" value="${ok ? value : '#303086'}" data-mirror="${id}" aria-label="${esc(fd.label)} picker">
         <input type="text" ${common} value="${esc(value)}" spellcheck="false" autocomplete="off" inputmode="text" pattern="#[0-9a-fA-F]{6}">
-        <span class="ribbon-preview" style="--c:${ok ? value : '#303086'}">Ribbon text</span>
-        <span class="ratio ${ratio >= 4.5 ? 'pass' : 'fail'}" id="${id}-ratio">${ok ? `${ratio.toFixed(1)}:1 ${ratio >= 4.5 ? 'passes' : 'too light, needs 4.5:1'}` : ''}</span></div>${err}</div>`;
+        <span class="ribbon-preview" style="--c:${ok ? value : '#303086'};--ct:${dark ? 'var(--ink)' : 'var(--white)'}">Ribbon text</span>
+        <span class="ratio ${st.cls}" id="${id}-ratio" aria-live="polite">${ok ? st.text : ''}</span></div>
+        ${tpath ? `<div class="check dark-text"${offer ? '' : ' hidden'}><input type="checkbox" id="${idOf(tpath)}" data-path="${esc(tpath)}" data-type="ribbontext" data-color="${id}" ${dark ? 'checked' : ''} aria-describedby="${id}-ratio"><label for="${idOf(tpath)}">Use dark text on this ribbon</label></div>` : ''}${err}</div>`;
     }
     case 'image':
       return `<div class="field"><label for="${id}">${esc(fd.label)}</label>${help}
@@ -224,11 +229,11 @@ function listHtml(fd, path, items, level = 2) {
       const open = openItems.has(key);
       const title = esc(fd.title(item));
       const color = fd.ribbon && item[fd.ribbon];
-      const ribbon = /^#[0-9a-f]{6}$/i.test(color || '') && contrast(color) >= 4.5;
+      const ribbon = /^#[0-9a-f]{6}$/i.test(color || '') && contrast(color, ribbonText(item.text)) >= 4.5;
       const sum = fd.summary?.(item);
       return `<li class="item${open ? ' is-open' : ''}">
       <div class="item-row">
-        <${hn} class="item-h" id="${id}-${i}-h" tabindex="-1"><span class="visually-hidden">${esc(fd.item)} ${i + 1}: </span>${ribbon ? `<span class="item-rib" style="--c:${color}">${title}</span>` : title}</${hn}>
+        <${hn} class="item-h" id="${id}-${i}-h" tabindex="-1"><span class="visually-hidden">${esc(fd.item)} ${i + 1}: </span>${ribbon ? `<span class="item-rib" style="--c:${color};--ct:${item.text === 'dark' ? 'var(--ink)' : 'var(--white)'}">${title}</span>` : title}</${hn}>
         ${sum ? `<span class="item-sum">${esc(sum)}</span>` : ''}
         ${fd.rowCheck ? `<span class="row-check"><input type="checkbox" id="${id}-${i}-${fd.rowCheck.key}" data-path="${esc(key)}.${fd.rowCheck.key}" data-type="bool" ${item[fd.rowCheck.key] !== false ? 'checked' : ''}><label for="${id}-${i}-${fd.rowCheck.key}">${esc(fd.rowCheck.label)}<span class="visually-hidden"> ${title}</span></label></span>` : ''}
         <button type="button" class="btn outline small" id="${id}-${i}-t" data-toggle="${esc(key)}" aria-expanded="${open}"${open ? ` aria-controls="${id}-${i}-body"` : ''}>${open ? 'Close' : 'Edit'}<span class="visually-hidden"> ${title}</span></button>
@@ -425,6 +430,13 @@ function readInput(el) {
   const { path, type } = el.dataset;
   if (!path || path.startsWith('ny.')) return;
   let v;
+  if (type === 'ribbontext') {
+    const parent = get(cfg, path.split('.').slice(0, -1).join('.'));
+    if (el.checked) parent.text = 'dark';
+    else delete parent.text;
+    setDirty();
+    return;
+  }
   if (type === 'bool') v = el.checked;
   else if (type === 'number') v = el.value === '' ? null : Number(el.value);
   else if (type === 'date') v = el.value || null;
@@ -626,18 +638,32 @@ form.addEventListener('input', (e) => {
   if (el.dataset.path) {
     readInput(el);
     if (el.dataset.type === 'color') updateColor(el);
+    if (el.dataset.type === 'ribbontext') updateColor(document.getElementById(el.dataset.color));
   }
 });
+function colorState(v, dark) {
+  if (!v) return { cls: 'fail', text: 'Use a color like #b3261e' };
+  const ratio = contrast(v, ribbonText(dark ? 'dark' : 'white'));
+  const pass = ratio >= 4.5;
+  const why = dark ? 'too dark for dark text, needs 4.5:1' : 'too light for white text, needs 4.5:1';
+  return { cls: pass ? 'pass' : 'fail', text: `${ratioText(ratio)} ${pass ? 'passes' : why}` };
+}
 function updateColor(text) {
   const v = text.value.trim();
   const ok = /^#[0-9a-f]{6}$/i.test(v);
-  const row = text.closest('.color-row');
-  const ratio = ok ? contrast(v) : 0;
+  const field = text.closest('.field');
+  const row = field.querySelector('.color-row');
+  const box = field.querySelector('[data-type="ribbontext"]');
+  if (box && ok && !box.checked) box.parentElement.hidden = contrast(v) >= 4.5;
+  const dark = !!box?.checked;
+  const st = colorState(ok ? v : '', dark);
   const out = row.querySelector('.ratio');
-  out.textContent = ok ? `${ratio.toFixed(1)}:1 ${ratio >= 4.5 ? 'passes' : 'too light, needs 4.5:1'}` : 'Use a color like #b3261e';
-  out.className = `ratio ${ratio >= 4.5 ? 'pass' : 'fail'}`;
+  out.textContent = st.text;
+  out.className = `ratio ${st.cls}`;
+  const prev = row.querySelector('.ribbon-preview');
+  prev.style.setProperty('--ct', dark ? 'var(--ink)' : 'var(--white)');
   if (ok) {
-    row.querySelector('.ribbon-preview').style.setProperty('--c', v);
+    prev.style.setProperty('--c', v);
     row.querySelector('input[type=color]').value = v;
   }
 }

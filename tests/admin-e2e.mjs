@@ -74,7 +74,10 @@ await page.locator('#side').getByRole('link', { name: /Communities/ }).click();
 await page.waitForSelector('#sec-communities');
 check(await page.getByRole('button', { name: 'Close Agile KC' }).isVisible(), 'an opened item stays open when coming back to its section');
 const color = page.locator('#f-communities-0-color');
+const darkText = page.getByLabel('Use dark text on this ribbon').first();
+check(!(await darkText.isVisible()), 'the dark-text option stays hidden while white text passes');
 await color.fill('#ffff00');
+check(await darkText.isVisible(), 'the dark-text option appears once white text fails contrast');
 check((await page.locator('#save-state').textContent()).includes('unsaved'), 'the save bar says there are unsaved changes');
 await page.locator('#side').getByRole('link', { name: /Event/ }).click();
 await page.waitForSelector('#sec-event');
@@ -85,6 +88,8 @@ check((await page.locator('#side').textContent()).includes('needs fixing'), 'the
 check((await page.locator('#error-summary').textContent()).includes('4.5:1'), 'too-light ribbon color is reported in the error summary');
 check((await color.getAttribute('aria-invalid')) === 'true', 'the color field is marked invalid');
 check((await page.evaluate(() => document.activeElement.id)) === 'error-summary', 'focus moves to the error summary');
+await darkText.check();
+check((await page.locator('#f-communities-0-color-ratio').textContent()).includes('passes'), 'dark text on a light ribbon passes contrast');
 await page.reload();
 await page.waitForSelector('.admin-sec');
 

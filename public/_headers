@@ -1,0 +1,4 @@
+# Keep branch previews (<branch>.preview.communitydays.info) out of search results.
+# Cloudflare adds this on workers.dev previews but not on custom-domain previews.
+https://:branch.preview.communitydays.info/*
+  X-Robots-Tag: noindex

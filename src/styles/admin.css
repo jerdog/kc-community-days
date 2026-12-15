@@ -68,8 +68,10 @@ html:has(body.admin) { scroll-padding-top: 24px; scroll-padding-bottom: 96px } /
 .color-row, .image-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
 .color-row input[type=text] { width: 9em }
 .color-row input[type=color] { width: 52px; height: 44px; padding: 2px; min-height: 0 }
-.ribbon-preview { background: var(--c); color: var(--white); font: 700 14px/1 var(--body); padding: 10px 20px 10px 12px; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%) }
+.ribbon-preview { background: var(--c); color: var(--ct, var(--white)); font: 700 14px/1 var(--body); padding: 10px 20px 10px 12px; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%) }
 .ratio { font: 700 14px var(--mono) }
+.dark-text:not([hidden]) { display: flex; align-items: center; gap: 10px; margin-top: 4px; min-height: 40px }
+.dark-text input { width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--indigo) }
 .ratio.pass { color: #1d6b3a }
 .ratio.fail { color: var(--error) }
 .image-row input[type=text] { flex: 1 1 260px; width: auto }
@@ -84,7 +86,7 @@ html:has(body.admin) { scroll-padding-top: 24px; scroll-padding-bottom: 96px } /
 .item-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px }
 .item-row .btn { margin-left: auto }
 .admin .item-h { font-family: var(--body); font-size: 17px; font-weight: 700; margin: 0; flex: 0 1 auto }
-.item-rib { display: inline-block; color: var(--white); padding: 4px 22px 4px 12px; position: relative; isolation: isolate }
+.item-rib { display: inline-block; color: var(--ct, var(--white)); padding: 4px 22px 4px 12px; position: relative; isolation: isolate }
 .item-rib::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--c); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%) }
 .item-sum { color: var(--sub); font-size: 15px; flex: 1 1 200px }
 .item-body { display: grid; gap: 12px }

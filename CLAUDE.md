@@ -41,6 +41,6 @@
 
 - Homepage lists communities as ribbons in each community's color (order and phone cut-off set by `lineup` in `site.config.json`; default is most talks first, top 5 on phones with a "Show all" button). Tickets and speakers shown as conference badges with community ribbons.
 - Ribbon shapes are drawn on a `::before` layer, never with `clip-path` on the link itself, which would clip the focus ring.
-- Brand colors sampled from the logo: indigo `#303086`, gold `#fdd52f`. Community ribbon colors must pass 4.5:1 with white text and always sit beside the group's name.
+- Brand colors sampled from the logo: indigo `#303086`, gold `#fdd52f`. Community ribbon colors must pass 4.5:1 with their text (white, or dark ink when the community or sponsor tier sets `text: "dark"`; the admin offers that box only when white fails) and always sit beside the group's name. Ribbon components set `--c`/`--ct` with `ribbonVars()` from `src/lib/config-schema.js`. Ratios are shown cut to two decimals (`ratioText`), never rounded up.
 - Type: Mona Sans (display, uses the width axis), Atkinson Hyperlegible Next (text), Atkinson Hyperlegible Mono (times, labels).
 - Avoid the stock AI-site look: no Inter/Poppins/Space Grotesk/Bricolage, no split hero with illustration, no pill buttons or pill tags (ribbons are the site's tag shape), no rows of identical rounded shadowed cards, no offset "brutalist" shadows or tilted cards, no pastel chips, no stat-tile rows, no gradients, no emoji as icons, no default centered sections.

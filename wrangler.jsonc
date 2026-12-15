@@ -21,7 +21,7 @@
     "ADMIN_BRANCH": "main",
     "ADMIN_DRAFT_BRANCH": "admin-draft",
     "GITHUB_CLIENT_ID": "Ov23lijv58f52CbF23V0",
-    "PREVIEW_URL_TEMPLATE": "https://{branch}-communitydays.jerdog.workers.dev"
+    "PREVIEW_URL_TEMPLATE": "https://{branch}.preview.communitydays.info"
   },
   "d1_databases": [
     {
@@ -55,10 +55,14 @@
   // "send_email": [{ "name": "SPONSOR_ALERT" }],
   // The site's own domain (the zone is on Cloudflare). Deploys create the DNS records and
   // certificates; a deploy fails if another DNS record already uses either name. A Redirect
-  // Rule on the zone sends www to the bare domain (README, "Domain"). The workers.dev URL
-  // keeps working and branch previews stay on workers.dev.
+  // Rule on the zone sends www to the bare domain (README, "Domain").
+  // preview.communitydays.info serves branch previews only ("enabled": false keeps
+  // production off it): each branch gets <branch>.preview.communitydays.info, with a
+  // wildcard DNS record and certificate Cloudflare creates. PREVIEW_URL_TEMPLATE above
+  // must match.
   "routes": [
     { "pattern": "communitydays.info", "custom_domain": true },
-    { "pattern": "www.communitydays.info", "custom_domain": true }
+    { "pattern": "www.communitydays.info", "custom_domain": true },
+    { "pattern": "preview.communitydays.info", "custom_domain": true, "previews_enabled": true, "enabled": false }
   ]
 }

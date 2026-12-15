@@ -1,4 +1,5 @@
 ---
+import { ribbonVars } from '../lib/config-schema.js';
 // Speaker badge with one ribbon per community the speaker gave a talk for.
 const { speaker, y, link = true, headingLevel = 3, eager = false } = Astro.props;
 const communities = y.speakerCommunities(speaker.id);
@@ -15,7 +16,7 @@ const H = `h${headingLevel}`;
   </div>
   {communities.length > 0 && (
     <ul class="hangs" aria-label="Speaking with">
-      {communities.map((c) => <li class="hang" style={`--c:${c.color}`}>{c.name}</li>)}
+      {communities.map((c) => <li class="hang" style={ribbonVars(c.color, c.text)}>{c.name}</li>)}
     </ul>
   )}
 </li>

@@ -1,6 +1,7 @@
 ---
+import { ribbonVars } from '../lib/config-schema.js';
 const { community, y, link = true } = Astro.props;
 ---
 {community && (link
-  ? <a class="ribbon" href={y.link(`/communities/${community.slug}/`)} style={`--c:${community.color}`}>{community.name}</a>
-  : <span class="ribbon" style={`--c:${community.color}`}>{community.name}</span>)}
+  ? <a class="ribbon" href={y.link(`/communities/${community.slug}/`)} style={ribbonVars(community.color, community.text)}>{community.name}</a>
+  : <span class="ribbon" style={ribbonVars(community.color, community.text)}>{community.name}</span>)}

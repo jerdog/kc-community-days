@@ -49,6 +49,8 @@ The admin only answers on `ADMIN_ORIGIN` (`https://communitydays.info`). If the 
 
 `communitydays.info` is a Cloudflare zone (DNS moved from Squarespace in December 2026). `routes` in `wrangler.jsonc` attaches the bare domain and `www` to the Worker as custom domains, so each deploy keeps their DNS records and certificates in place. Don't add other DNS records for those two names, or the deploy fails.
 
+Branch previews live on `preview.communitydays.info`: a preview-only custom domain (`"previews_enabled": true, "enabled": false`), so every branch's preview is at `https://<branch>.preview.communitydays.info` (the admin draft at `admin-draft.preview.communitydays.info`, the next-year preview at `admin-next-year.preview.communitydays.info`). Cloudflare creates the `*.preview` wildcard DNS record and certificate on the first deploy; the certificate can take a few minutes after the first preview. `PREVIEW_URL_TEMPLATE` in `wrangler.jsonc` must match, since the admin builds its preview links from it. `public/_headers` sends `X-Robots-Tag: noindex` on preview hosts so they stay out of search results. Don't add other DNS records under `preview.`
+
 `www` redirects to the bare domain with a Redirect Rule in the dashboard (**communitydays.info → Rules → Redirect Rules**, template "Redirect from WWW to root", 301, keep the path and query string). The domain sends and receives no email; its only mail record is the SPF `v=spf1 -all` TXT, which says so. Keep that record.
 
 ### Testing the admin locally

@@ -29,7 +29,7 @@ Browser ──► Cloudflare Worker (one script)
                                          └─ merge draft → main (publish)
                                      ──► D1 (backups, submissions)
 
-GitHub push to draft branch ──► Workers Builds ──► preview URL  (<branch>-<worker>.<subdomain>.workers.dev)
+GitHub push to draft branch ──► Workers Builds ──► preview URL  (<branch>.preview.<domain>, or <branch>-<worker>.<subdomain>.workers.dev)
 GitHub push to main ──────────► Workers Builds ──► production   (build, apply D1 migrations, deploy)
 ```
 
@@ -200,7 +200,7 @@ The commit message names the top-level sections that changed. The draft bar in t
 
 ### Preview URL
 
-`PREVIEW_URL_TEMPLATE.replace('{branch}', branch.toLowerCase().replace(/[^a-z0-9]+/g, '-'))`. The UI shows "Open preview ↗" and notes the preview rebuilds about 2 minutes after each save.
+`PREVIEW_URL_TEMPLATE.replace('{branch}', branch.toLowerCase().replace(/[^a-z0-9]+/g, '-'))`. Previews can be on workers.dev (`https://{branch}-<worker>.<subdomain>.workers.dev`, with workers.dev previews turned on) or on a preview-only custom domain (a route `{ "pattern": "preview.example.org", "custom_domain": true, "previews_enabled": true, "enabled": false }`, template `https://{branch}.preview.example.org`, plus an `X-Robots-Tag: noindex` rule in `_headers` for those hosts). The UI shows "Open preview ↗" and notes the preview rebuilds about 2 minutes after each save.
 
 ## 7. The admin UI
 

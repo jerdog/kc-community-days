@@ -1,4 +1,5 @@
 ---
+import { ribbonVars } from '../lib/config-schema.js';
 import Base from '../layouts/Base.astro';
 import SessionRow from '../components/SessionRow.astro';
 import { archives } from '../lib/years.js';
@@ -9,12 +10,12 @@ const n = theirTalks.length;
 const pastYear = !y.archived && !y.hasProgram ? archives.find((a) => a.talksByCommunity(c.slug).length) : null;
 ---
 <Base y={y} title={c.name} description={`${c.name} at ${y.event.name} ${y.year}${n ? `: ${n} talks` : ''}.`}>
-  <header class="page-head community on-dark" style={`--c:${c.color}`}><div class="in">
+  <header class:list={['page-head community', { 'on-dark': c.text !== 'dark' }]} style={ribbonVars(c.color, c.text)}><div class="in">
     <p class="crumb">{y.archived && <><a href={y.link('/')}>{y.year} archive</a> / </>}<a href={y.link('/communities/')}>Communities</a></p>
     <h1>{c.name}</h1>
     {c.fullName && <p>{c.fullName}</p>}
     <p>{n ? `${n} talk${n > 1 ? 's' : ''} at ${y.event.name} ${y.year}.` : y.hasProgram ? `A community partner of ${y.event.name} ${y.year}.` : `Part of ${y.event.name} ${y.year}. Talks will be listed here once the program is announced.`}</p>
-    {c.url && <p><a class="btn" style={`background:var(--white);color:${c.color}`} href={c.url}>Visit {c.name}</a></p>}
+    {c.url && <p><a class="btn" style={c.text === 'dark' ? 'background:var(--ink);color:var(--white)' : `background:var(--white);color:${c.color}`} href={c.url}>Visit {c.name}</a></p>}
   </div></header>
   <div class="sec"><div class="in">
     {n ? (

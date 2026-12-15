@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && node scripts/archive-redirects.mjs",
-    "preview": "npm run build && npm run db:migrate:local && wrangler dev",
+    "preview": "npm run build && npm run db:migrate:local && wrangler dev --infer-origin-from-routes=false",
     "deploy": "npm run build && npm run db:migrate && wrangler deploy",
     "db:migrate": "wrangler d1 migrations apply DB --remote",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",

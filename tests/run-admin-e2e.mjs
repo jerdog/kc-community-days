@@ -59,7 +59,10 @@ try {
   await writeFile('.dev.vars', DEV_VARS);
   await run('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--local']);
   const mock = start('node', ['tests/mock-github.mjs'], 'mock GitHub');
-  const dev = start('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1'], 'wrangler dev');
+  const dev = start('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--infer-origin-from-routes=false'], 'wrangler dev');
+  // --infer-origin-from-routes=false: with custom-domain routes in wrangler.jsonc, wrangler dev would otherwise
+  // rewrite each request's URL to https://communitydays.info, and the admin (which only answers
+  // on ADMIN_ORIGIN or localhost) would 404.
   await waitFor(`http://localhost:${MOCK_PORT}/__state`, mock);
   await waitFor(`http://localhost:${PORT}/`, dev);
   code = await new Promise((resolve) => {

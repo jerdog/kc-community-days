@@ -1,5 +1,5 @@
 /* Admin pages. Builds on site.css tokens; utilitarian, WCAG 2.2 AA. */
-html:has(body.admin) { scroll-padding-top: 24px; scroll-padding-bottom: 24px }
+html:has(body.admin) { scroll-padding-top: 24px; scroll-padding-bottom: 96px } /* bottom: room for the sticky save bar */
 .admin { font-size: 16px }
 .admin-top { justify-content: space-between }
 .admin-tag { font: 700 13px var(--mono); background: var(--gold); color: var(--ink); padding: 3px 8px; border-radius: 4px; margin-left: 10px; letter-spacing: 0 }
@@ -15,21 +15,46 @@ html:has(body.admin) { scroll-padding-top: 24px; scroll-padding-bottom: 24px }
 .admin code { font-family: var(--mono); font-size: .92em; background: var(--white); padding: 1px 5px; border-radius: 3px }
 .admin-msg { min-height: 1.5em; font-weight: 700 }
 .admin-msg.is-error, .warn { color: var(--error) }
-.draft-bar { background: var(--white); border: 2px solid var(--indigo); border-radius: 6px; padding: 16px 18px; display: grid; gap: 10px }
-.draft-commits { margin: 0; padding-left: 1.2em; font-size: 15px; display: grid; gap: 2px }
+/* Draft bar: the same dark band under the header on every admin page */
+.draft-bar { background: var(--night); color: var(--white) }
+.draft-bar .in { padding-block: 12px; display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center }
+.draft-bar p { margin: 0 }
+.draft-text { flex: 1 1 420px; display: grid; gap: 4px }
+.draft-commits { margin: 0; padding: 0; list-style: none; font-size: 15px; display: flex; flex-wrap: wrap; gap: 2px 18px }
+.draft-commits li::before { content: "· "; }
+.draft-bar .sub { color: #d9d8ee }
+.draft-bar .warn { color: #ffb3b5; font-weight: 700 }
+.draft-bar .btn.outline { color: var(--white) }
+.draft-bar .btn.outline.danger { color: #ffb3b5 }
+.draft-bar .confirm { flex-basis: 100% }
 .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
-.year-switch { border: 2px solid var(--indigo); border-radius: 6px; padding: 10px 16px 14px; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 28px; background: var(--white) }
+.year-switch { border: 2px solid var(--indigo); border-radius: 6px; padding: 8px 14px 12px; margin: 0 0 18px; display: grid; gap: 6px; background: var(--white) }
 .year-switch legend { font-weight: 800; padding: 0 6px }
 .year-opt { display: inline-flex; gap: 10px; align-items: center; min-height: 32px; cursor: pointer }
 .year-opt input { width: 22px; height: 22px; min-height: 0; accent-color: var(--indigo) }
-.draft-year-note { margin: 0; background: var(--white); border-left: 6px solid var(--gold); padding: 10px 14px; border-radius: 4px }
-.confirm { background: var(--stock); border: 2px solid var(--ink); border-radius: 6px; padding: 14px 16px; display: grid; gap: 10px }
+.draft-year-note { margin: 0 0 18px; font-size: 15px; background: var(--white); border-left: 6px solid var(--gold); padding: 10px 14px; border-radius: 4px }
+.confirm { background: var(--stock); color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; padding: 14px 16px; display: grid; gap: 10px }
 .error-summary { border: 3px solid var(--error); background: var(--white); border-radius: 6px; padding: 14px 18px }
 .error-summary h2 { font-size: 20px; color: var(--error); margin-bottom: 8px }
 .error-summary ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px }
-.admin-toc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 15px }
-.admin-toc a { display: inline-block; padding-block: 4px }
-.admin-sec { background: var(--white); border-radius: 6px; padding: 20px 22px; margin-bottom: 18px; display: grid; gap: 14px; scroll-margin-top: 16px }
+/* Settings page: section list on the left, one section on the right */
+.admin-cols { display: flex; flex-wrap: wrap; gap: 24px 40px; padding-block: 32px 80px; align-items: start }
+.admin-side { flex: 1 1 220px; max-width: 280px }
+.admin-main { flex: 999 1 560px; min-width: 0; display: grid; gap: 14px; align-content: start }
+.admin-main h1 { margin: 0 }
+.side-grp { font: 700 13px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--sub); margin: 18px 0 6px 12px }
+.side-grp:first-child { margin-top: 0 }
+.admin-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px }
+.admin-side nav a { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border-radius: 4px; color: var(--ink); text-decoration: none }
+.admin-side nav a:hover { background: var(--white); text-decoration: underline }
+.admin-side nav a[aria-current="page"] { background: var(--white); font-weight: 700; box-shadow: inset 4px 0 0 var(--indigo) }
+.side-count { color: var(--sub); font: 15px var(--mono) }
+.side-err { color: var(--error); font-weight: 700 }
+@media (max-width: 760px) { .admin-side { max-width: none } .admin-side ul { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) } .admin-side nav a { padding: 7px 10px } }
+.admin-sec { background: var(--white); border-radius: 6px; padding: 20px 22px 0; margin-bottom: 18px; display: grid; gap: 14px; scroll-margin-top: 16px }
+.admin-sec:not(:has(.save-bar)) { padding-bottom: 20px }
+.save-bar { position: sticky; bottom: 0; margin: 4px -22px 0; padding: 12px 22px; background: var(--white); border-top: 3px solid var(--indigo); border-radius: 0 0 6px 6px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; max-width: none !important }
+.save-state { margin: 0; font-weight: 700; flex: 1 1 200px }
 .admin-sec > * { max-width: 760px }
 .field { display: grid; gap: 6px; margin: 0 }
 .field > label, .field > legend, .list > legend { font-weight: 700 }
@@ -52,8 +77,17 @@ html:has(body.admin) { scroll-padding-top: 24px; scroll-padding-bottom: 24px }
 .upload:focus-within { outline: 3px solid var(--indigo); outline-offset: 3px }
 .list { border: 2px solid var(--rule); border-radius: 6px; padding: 14px 16px; display: grid; gap: 12px; margin: 0 }
 .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px }
-.item { border: 1px solid var(--rule); border-radius: 6px; padding: 14px; display: grid; gap: 12px; background: var(--stock) }
-.item-h { font-size: 17px; font-weight: 800; margin: 0 }
+.items { gap: 0 }
+.item { border-top: 1px solid var(--rule); padding: 8px 0; display: grid; gap: 12px }
+.item:last-child { border-bottom: 1px solid var(--rule) }
+.item.is-open { background: var(--stock); padding: 12px; border-radius: 4px; border-top-color: transparent }
+.item-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px }
+.item-row .btn { margin-left: auto }
+.admin .item-h { font-family: var(--body); font-size: 17px; font-weight: 700; margin: 0; flex: 0 1 auto }
+.item-rib { display: inline-block; color: var(--white); padding: 4px 22px 4px 12px; position: relative; isolation: isolate }
+.item-rib::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--c); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%) }
+.item-sum { color: var(--sub); font-size: 15px; flex: 1 1 200px }
+.item-body { display: grid; gap: 12px }
 .item-actions { display: flex; flex-wrap: wrap; gap: 8px }
 .checks { display: flex; flex-wrap: wrap; gap: 6px 18px }
 .checks label { display: inline-flex; gap: 8px; align-items: center; min-height: 32px; font-weight: 400 }
@@ -64,7 +98,7 @@ html:has(body.admin) { scroll-padding-top: 24px; scroll-padding-bottom: 24px }
 .admin-wrap > *, .admin-sec > *, .field, .list, .item, .draft-bar > * { min-width: 0 }
 .admin input, .admin select, .admin textarea { max-width: 100% }
 .admin-sec, .draft-bar, .list, .item { overflow-wrap: anywhere }
-@media (max-width: 560px) { .admin-sec { padding: 16px 14px } .list { padding: 12px 10px } .item { padding: 12px 10px } }
+@media (max-width: 560px) { .admin-sec { padding: 16px 14px 0 } .save-bar { margin-inline: -14px; padding-inline: 14px } .list { padding: 12px 10px } .item.is-open { padding: 12px 8px } }
 
 .table-wrap { overflow-x: auto; position: relative } /* relative keeps visually-hidden text inside the scroller */
 .backups { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 15px }

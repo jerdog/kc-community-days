@@ -1,0 +1,18 @@
+---
+import Admin from '../../layouts/Admin.astro';
+---
+<Admin title="Years and backups" nav="years">
+  <form slot="user" class="admin-user" method="post" action="/admin/logout">
+    <span id="who" class="admin-who"></span>
+    <button class="btn outline small" type="submit">Sign out</button>
+  </form>
+  <section id="draft" class="draft-bar on-dark" aria-label="Draft status"><div class="in"><p>Loading…</p></div></section>
+  <div class="in admin-wrap">
+    <h1 id="page-h" tabindex="-1">Years and backups</h1>
+    <div id="announce" class="admin-msg" role="status" aria-live="polite"></div>
+    <div id="error-summary" class="error-summary" tabindex="-1" hidden></div>
+    <form id="settings" data-page="years" novalidate></form>
+    <noscript><p>The admin page needs JavaScript.</p></noscript>
+  </div>
+  <script src="../../scripts/admin.js"></script>
+</Admin>

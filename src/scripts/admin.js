@@ -10,7 +10,7 @@ const featureOptions = [['', 'Always shown'], ...FEATURES.map((k) => [k, k])];
 
 const SECTIONS = [
   {
-    id: 'event', title: 'Event', fields: [
+    id: 'event', title: 'Event & venue', group: 'year', fields: [
       f('text', 'event.name', 'Event name'),
       f('text', 'event.tagline', 'Tagline', { help: 'Shown under the event name on the homepage.' }),
       f('textarea', 'event.description', 'Description', { help: 'Used on the About page and in search results.' }),
@@ -26,7 +26,7 @@ const SECTIONS = [
     ],
   },
   {
-    id: 'switches', title: 'What the site shows', fields: [
+    id: 'switches', title: 'What the site shows', group: 'year', fields: [
       f('bool', 'features.callForSpeakers', 'Call for speakers is open', { help: 'Shows a “Submit a talk” button in the homepage hero. Needs the call-for-speakers link.' }),
       f('bool', 'features.registration', 'Registration is open', { help: 'Shows ticket prices and “Get your badge”. Needs the ticket link and at least one ticket tier.' }),
       f('bool', 'features.program', 'Show the program', { help: 'Before talks are imported, the program says “coming soon”.' }),
@@ -35,36 +35,36 @@ const SECTIONS = [
     ],
   },
   {
-    id: 'links', title: 'Links', fields: [
+    id: 'links', title: 'Links', group: 'year', fields: [
       f('url', 'links.tickets', 'Ticket link', { help: 'Opens in a new tab from the ticket buttons.' }),
       f('url', 'links.callForSpeakers', 'Call-for-speakers link', { help: 'Your Sessionize call for speakers. Opens in a new tab.' }),
       f('url', 'links.prospectus', 'Sponsor prospectus', { help: 'A full link, or a path to a file on the site such as /files/prospectus.pdf.' }),
-      f('email', 'links.contactEmail', 'Contact email', { help: 'Shown in the footer of every page.', shared: true }),
-      f('email', 'links.conductEmail', 'Code of conduct email', { shared: true }),
     ],
   },
   {
-    id: 'tickets', title: 'Tickets', fields: [
+    id: 'tickets', title: 'Tickets', group: 'year', fields: [
       f('text', 'tickets.note', 'Ticket note', { help: 'For example “One badge covers both days and every room.”' }),
       f('list', 'tickets.tiers', 'Ticket tiers', {
         item: 'Tier', title: (t) => t.name || 'New tier', blank: () => ({ name: '', price: 0, until: null }),
+        summary: (t) => `$${t.price ?? 0}${t.until ? `, on sale until ${t.until}` : ''}`,
         help: 'In order. The price shown is the first tier whose last day hasn’t passed.',
         fields: [f('text', 'name', 'Name'), f('number', 'price', 'Price (USD)', { min: 0 }), f('date', 'until', 'Last day on sale', { help: 'Leave empty on the last tier.' })],
       }),
     ],
   },
-  { id: 'program', title: 'Program (Sessionize)', custom: 'program' },
+  { id: 'program', title: 'Program (Sessionize)', group: 'year', custom: 'program' },
   {
-    id: 'lineup', title: 'Homepage community list', fields: [
+    id: 'lineup', title: 'Homepage community list', group: 'year', fields: [
       f('select', 'lineup.order', 'Order', { options: [['talks', 'Most talks first'], ['alphabetical', 'Alphabetical'], ['listed', 'As listed under Communities']] }),
       f('number', 'lineup.mobileCount', 'Communities shown on phones before “Show all”', { min: 1, max: 50 }),
       f('featured', 'lineup.featured', 'Always list first'),
     ],
   },
   {
-    id: 'communities', title: 'Communities', fields: [
+    id: 'communities', title: 'Communities', group: 'year', count: (c) => c.communities?.length, fields: [
       f('list', 'communities', 'Communities', {
         item: 'Community', title: (c) => c.name || 'New community', blank: () => ({ name: '', slug: '', tag: '', color: '#303086' }),
+        ribbon: 'color', summary: (c) => (c.slug ? `/communities/${c.slug}/` : ''),
         fields: [
           f('text', 'name', 'Name'),
           f('text', 'slug', 'Web address name', { help: 'Lowercase with dashes; the page is /communities/<this>/.' }),
@@ -78,9 +78,10 @@ const SECTIONS = [
     ],
   },
   {
-    id: 'sponsors', title: 'Sponsors', fields: [
+    id: 'sponsors', title: 'Sponsors', group: 'year', count: (c) => (c.sponsors || []).reduce((n, t) => n + (t.items?.length || 0), 0), fields: [
       f('list', 'sponsors', 'Sponsor tiers', {
         item: 'Tier', title: (t) => t.tier || 'New tier', blank: () => ({ tier: '', badge: '', ribbon: '#303086', items: [] }),
+        ribbon: 'ribbon', summary: (t) => [t.badge, `${t.items?.length || 0} sponsor${t.items?.length === 1 ? '' : 's'}`, t.hero ? 'named in the homepage hero' : ''].filter(Boolean).join(' · '),
         help: 'Highest tier first.',
         fields: [
           f('text', 'tier', 'Tier name', { help: 'For example Gold.' }),
@@ -89,7 +90,7 @@ const SECTIONS = [
           f('bool', 'gold', 'Gold badge strip'),
           f('bool', 'hero', 'Show in the homepage hero (“Presented with support from”)'),
           f('list', 'items', 'Sponsors in this tier', {
-            item: 'Sponsor', title: (s) => s.name || 'New sponsor', blank: () => ({ name: '', logo: '', url: '' }),
+            item: 'Sponsor', title: (s) => s.name || 'New sponsor', blank: () => ({ name: '', logo: '', url: '' }), summary: (s) => s.url || '',
             fields: [f('text', 'name', 'Name'), f('image', 'logo', 'Logo', { kind: 'sponsor', help: 'Dark artwork on a transparent or white background works best.' }), f('url', 'url', 'Website (optional)')],
           }),
         ],
@@ -97,23 +98,30 @@ const SECTIONS = [
     ],
   },
   {
-    id: 'team', title: 'Organizers', shared: true, fields: [
+    id: 'team', title: 'Organizers', group: 'site', shared: true, count: (c) => c.team?.length, fields: [
       f('list', 'team', 'Organizers', {
-        item: 'Organizer', title: (p) => p.name || 'New organizer', blank: () => ({ name: '', role: '', photo: '' }),
+        item: 'Organizer', title: (p) => p.name || 'New organizer', blank: () => ({ name: '', role: '', photo: '' }), summary: (p) => p.role || '',
         fields: [f('text', 'name', 'Name'), f('text', 'role', 'Role'), f('image', 'photo', 'Photo', { kind: 'team' }), f('url', 'url', 'Profile link (optional)')],
       }),
     ],
   },
   {
-    id: 'nav', title: 'Main menu', shared: true, fields: [
+    id: 'nav', title: 'Main menu', group: 'site', shared: true, fields: [
       f('list', 'nav', 'Menu links', {
         item: 'Link', title: (n) => n.label || 'New link', blank: () => ({ href: '/', label: '' }),
+        summary: (n) => `${n.href || ''}${n.feature ? ` · hidden when ${n.feature} is off` : ''}`,
         fields: [f('text', 'label', 'Label'), f('text', 'href', 'Path', { help: 'For example /program/.' }), f('select', 'feature', 'Hide when this is turned off', { options: featureOptions })],
       }),
     ],
   },
-  { id: 'years', title: 'Years', custom: 'years' },
-  { id: 'backups', title: 'Backups', custom: 'backups' },
+  {
+    id: 'contact', title: 'Contact emails', group: 'site', shared: true, fields: [
+      f('email', 'links.contactEmail', 'Contact email', { help: 'Shown in the footer of every page.' }),
+      f('email', 'links.conductEmail', 'Code of conduct email'),
+    ],
+  },
+  { id: 'years', title: 'Years', group: 'tools', custom: 'years' },
+  { id: 'backups', title: 'Backups', group: 'tools', custom: 'backups' },
 ];
 
 // ---------------------------------------------------------------- state + helpers
@@ -121,10 +129,18 @@ let state = null; // response of GET /admin/api/state
 let cfg = null; // config being edited
 let editing = null; // null: the live year; a number: the draft year (drafts/<year>/)
 let dirty = false;
+let lastErrors = []; // validation errors still showing, so they survive moving between sections
+const openItems = new Set(); // list items shown with their fields, by dotted path ("communities.3")
+// Which admin page this is: 'settings' (one section per screen) or 'years' (years and backups).
+const PAGE = document.getElementById('settings')?.dataset.page || 'settings';
 // Sections and fields for the year being edited. Settings shared by every year (organizers,
 // menu, contact emails) are only edited with the live year.
-const visibleSections = () => SECTIONS.filter((sec) => !(editing && sec.shared));
+const visibleSections = () => SECTIONS.filter((sec) => !(editing && sec.shared) && (PAGE === 'years' ? sec.group === 'tools' : sec.group !== 'tools'));
 const visibleFields = (fields) => fields.filter((fd) => !(editing && fd.shared));
+// The section on screen: the one named in the address (#sponsors), else the first.
+const currentSection = () => visibleSections().find((sec) => sec.id === location.hash.slice(1)) || visibleSections()[0];
+// The section a config path belongs to, for errors and links.
+const sectionOf = (path) => SECTIONS.find((sec) => sec.group !== 'tools' && (sec.custom === 'program' ? path.startsWith('sessionize.') : sec.fields.some((fd) => path === fd.key || path.startsWith(`${fd.key}.`))));
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const idOf = (path) => `f-${path.replace(/[^a-zA-Z0-9]+/g, '-')}`;
@@ -154,7 +170,7 @@ async function call(path, { method = 'GET', body } = {}) {
 }
 
 // ---------------------------------------------------------------- rendering
-function fieldHtml(fd, path, value) {
+function fieldHtml(fd, path, value, level = 2) {
   const id = idOf(path);
   const help = fd.help ? `<p class="help" id="${id}-help">${esc(fd.help)}</p>` : '';
   const desc = `${fd.help ? `${id}-help ` : ''}${id}-err`;
@@ -182,12 +198,12 @@ function fieldHtml(fd, path, value) {
         <label class="btn outline small upload">Upload<span class="visually-hidden"> ${esc(fd.label)}</span><input type="file" accept="image/png,image/jpeg,image/webp" data-upload="${id}" data-kind="${fd.kind}" class="visually-hidden"></label></div>${err}</div>`;
     case 'featured': {
       const chosen = new Set(value || []);
-      return `<fieldset class="field" id="${id}" data-path="${esc(path)}" data-type="featured" aria-describedby="${id}-err"><legend>${esc(fd.label)}</legend>
+      return `<fieldset class="field" id="${id}" tabindex="-1" data-path="${esc(path)}" data-type="featured" aria-describedby="${id}-err"><legend>${esc(fd.label)}</legend>
         <p class="help">These communities are listed first, in the order ticked. Leave all unticked to use the order above.</p>
         <div class="checks">${(cfg.communities || []).map((c) => `<label><input type="checkbox" value="${esc(c.slug)}" ${chosen.has(c.slug) ? 'checked' : ''}> ${esc(c.name)}</label>`).join('')}</div>${err}</fieldset>`;
     }
     case 'list':
-      return listHtml(fd, path, value || []);
+      return listHtml(fd, path, value || [], level);
     default: {
       const t = { number: 'number', date: 'date', url: 'url', email: 'email' }[fd.type] || 'text';
       const extra = fd.type === 'number' ? `min="${fd.min ?? ''}" max="${fd.max ?? ''}" step="1"` : fd.type === 'email' ? 'autocomplete="email"' : fd.type === 'url' ? 'spellcheck="false" placeholder="https://…"' : '';
@@ -196,29 +212,51 @@ function fieldHtml(fd, path, value) {
   }
 }
 
-function listHtml(fd, path, items) {
+// A list shows one compact row per item; Edit opens that item's fields in place.
+function listHtml(fd, path, items, level = 2) {
   const id = idOf(path);
-  return `<fieldset class="list" id="${id}" data-list="${esc(path)}" aria-describedby="${id}-err"><legend>${esc(fd.label)}</legend>
+  const hn = `h${Math.min(level, 6)}`;
+  return `<fieldset class="list" id="${id}" tabindex="-1" data-list="${esc(path)}" aria-describedby="${id}-err"><legend>${esc(fd.label)}</legend>
     ${fd.help ? `<p class="help">${esc(fd.help)}</p>` : ''}<p class="field-err" id="${id}-err" hidden></p>
-    <ol class="items">${items.map((item, i) => `<li class="item">
-      <h4 class="item-h" id="${id}-${i}-h" tabindex="-1">${esc(fd.item)} ${i + 1}: ${esc(fd.title(item))}</h4>
-      ${fd.fields.map((sub) => fieldHtml(sub, `${path}.${i}.${sub.key}`, item[sub.key])).join('')}
-      <div class="item-actions">
-        <button type="button" class="btn outline small" data-move="${esc(path)}" data-i="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>Move up<span class="visually-hidden"> ${esc(fd.title(item))}</span></button>
-        <button type="button" class="btn outline small" data-move="${esc(path)}" data-i="${i}" data-dir="1" ${i === items.length - 1 ? 'disabled' : ''}>Move down<span class="visually-hidden"> ${esc(fd.title(item))}</span></button>
-        <button type="button" class="btn outline small danger" data-remove="${esc(path)}" data-i="${i}">Remove<span class="visually-hidden"> ${esc(fd.title(item))}</span></button>
-      </div></li>`).join('')}</ol>
-    <button type="button" class="btn outline small" data-add="${esc(path)}">Add ${esc(fd.item.toLowerCase())}</button></fieldset>`;
+    <ol class="items">${items.map((item, i) => {
+      const key = `${path}.${i}`;
+      const open = openItems.has(key);
+      const title = esc(fd.title(item));
+      const color = fd.ribbon && item[fd.ribbon];
+      const ribbon = /^#[0-9a-f]{6}$/i.test(color || '') && contrast(color) >= 4.5;
+      const sum = fd.summary?.(item);
+      return `<li class="item${open ? ' is-open' : ''}">
+      <div class="item-row">
+        <${hn} class="item-h" id="${id}-${i}-h" tabindex="-1"><span class="visually-hidden">${esc(fd.item)} ${i + 1}: </span>${ribbon ? `<span class="item-rib" style="--c:${color}">${title}</span>` : title}</${hn}>
+        ${sum ? `<span class="item-sum">${esc(sum)}</span>` : ''}
+        <button type="button" class="btn outline small" id="${id}-${i}-t" data-toggle="${esc(key)}" aria-expanded="${open}"${open ? ` aria-controls="${id}-${i}-body"` : ''}>${open ? 'Close' : 'Edit'}<span class="visually-hidden"> ${title}</span></button>
+      </div>
+      ${open ? `<div class="item-body" id="${id}-${i}-body">
+        ${fd.fields.map((sub) => fieldHtml(sub, `${key}.${sub.key}`, item[sub.key], level + 1)).join('')}
+        <div class="item-actions">
+          <button type="button" class="btn outline small" data-move="${esc(path)}" data-i="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>Move up<span class="visually-hidden"> ${title}</span></button>
+          <button type="button" class="btn outline small" data-move="${esc(path)}" data-i="${i}" data-dir="1" ${i === items.length - 1 ? 'disabled' : ''}>Move down<span class="visually-hidden"> ${title}</span></button>
+          <button type="button" class="btn outline small danger" data-remove="${esc(path)}" data-i="${i}">Remove<span class="visually-hidden"> ${title}</span></button>
+        </div>
+      </div>` : ''}</li>`;
+    }).join('')}</ol>
+    <p><button type="button" class="btn outline small" data-add="${esc(path)}">Add ${esc(fd.item.toLowerCase())}</button></p></fieldset>`;
 }
 
+// On the settings page a section is the whole screen (its title is the page's h1);
+// on the years page sections stack, each with its own h2.
 function sectionHtml(sec) {
   let inner;
-  if (sec.custom === 'program') inner = programHtml();
+  if (sec.custom === 'program') inner = programHtml() + saveBar();
   else if (sec.custom === 'years') inner = yearsHtml();
   else if (sec.custom === 'backups') inner = backupsHtml();
-  else inner = visibleFields(sec.fields).map((fd) => fieldHtml(fd, fd.key, get(cfg, fd.key))).join('') + `<p><button type="submit" class="btn">${editing ? `Save to the ${editing} draft` : 'Save to draft'}</button></p>`;
-  return `<section class="admin-sec" id="sec-${sec.id}" aria-labelledby="sec-${sec.id}-h"><h2 id="sec-${sec.id}-h">${esc(sec.title)}</h2>${inner}</section>`;
+  else inner = visibleFields(sec.fields).map((fd) => fieldHtml(fd, fd.key, get(cfg, fd.key))).join('') + saveBar();
+  if (PAGE === 'years') return `<section class="admin-sec" id="sec-${sec.id}" aria-labelledby="sec-${sec.id}-h"><h2 id="sec-${sec.id}-h">${esc(sec.title)}</h2>${inner}</section>`;
+  return `<section class="admin-sec" id="sec-${sec.id}" aria-labelledby="page-h">${inner}</section>`;
 }
+
+const saveBar = () => `<div class="save-bar"><p class="save-state" id="save-state">${dirty ? 'You have unsaved changes.' : 'No unsaved changes.'}</p>
+  <button type="submit" class="btn">${editing ? `Save to the ${editing} draft` : 'Save to draft'}</button></div>`;
 
 function programHtml() {
   const p = editing ? state.nextYear.program : state.program;
@@ -256,7 +294,7 @@ function yearsHtml() {
   const dates = n.start ? `${n.start} to ${n.end}` : 'dates not set yet';
   return `${head}
     <h3>${next.year} draft</h3>
-    <p><strong>${next.year}</strong> is being drafted (${esc(dates)}). It isn’t on the live site. Choose ${next.year} under “Working on” at the top to edit it.</p>
+    <p><strong>${next.year}</strong> is being drafted (${esc(dates)}). It isn’t on the live site. To edit it, choose ${next.year} under “Working on” in <a href="/admin/">Site settings</a>.</p>
     <p>The ${next.year} preview shows the whole site as it will look after switching over, with ${y} already archived at <code>/${y}/</code>. It includes unpublished changes and rebuilds about 2 minutes after each change to the ${next.year} draft.</p>
     <p class="btn-row">${next.previewUrl ? newTab(next.previewUrl, `Open the ${next.year} preview`) : ''}<button type="button" class="btn outline" id="rebuild-preview">Rebuild preview</button></p>
     <h3>Switch over to ${next.year}</h3>
@@ -311,31 +349,63 @@ const download = (url) => {
 function draftHtml() {
   const d = state.draft;
   if (!d.exists || !d.ahead) {
-    return `<p><strong>Everything is published.</strong> Changes you save go to a draft with its own preview before anything goes live.</p>`;
+    return `<div class="in"><p><strong>Everything is published.</strong> Changes you save go to a draft with its own preview before anything goes live.</p></div>`;
   }
-  const preview = d.previewUrl ? `<a class="btn outline" href="${esc(d.previewUrl)}" target="_blank" rel="noopener">Open preview<span aria-hidden="true" class="nt">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>` : '';
-  return `<p><strong>${d.ahead} unpublished change${d.ahead === 1 ? '' : 's'} in the draft.</strong> The preview rebuilds about 2 minutes after each save.</p>
+  const preview = d.previewUrl ? `<a class="btn outline small" href="${esc(d.previewUrl)}" target="_blank" rel="noopener">Open preview<span aria-hidden="true" class="nt">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>` : '';
+  return `<div class="in draft-in">
+    <div class="draft-text"><p><strong>${d.ahead} unpublished change${d.ahead === 1 ? '' : 's'} in the draft.</strong> The preview rebuilds about 2 minutes after each save.</p>
     <ul class="draft-commits">${d.commits.map((c) => `<li>${esc(c.message)}${c.author ? ` <span class="sub">(@${esc(c.author)})</span>` : ''}</li>`).join('')}</ul>
-    ${d.behind ? `<p class="warn">The live site has changed since this draft started; publishing will combine both.</p>` : ''}
-    <p class="btn-row">${preview}<button type="button" class="btn" id="publish">Publish to the live site</button><button type="button" class="btn outline danger" id="discard">Discard draft</button></p>
-    <div id="draft-confirm" class="confirm" hidden></div>`;
+    ${d.behind ? `<p class="warn">The live site has changed since this draft started; publishing will combine both.</p>` : ''}</div>
+    <p class="btn-row">${preview}<button type="button" class="btn gold small" id="publish">Publish to the live site</button><button type="button" class="btn outline small danger" id="discard">Discard draft</button></p>
+    <div id="draft-confirm" class="confirm" hidden></div></div>`;
+}
+
+function sideHtml() {
+  const cur = currentSection();
+  const link = (sec) => {
+    const n = sec.count?.(cfg);
+    const errs = lastErrors.some((e) => sectionOf(e.path) === sec);
+    return `<li><a href="#${sec.id}"${sec === cur ? ' aria-current="page"' : ''}><span>${esc(sec.title)}${errs ? ' <span class="side-err">(needs fixing)</span>' : ''}</span>${n != null ? `<span class="side-count">${n}</span>` : ''}</a></li>`;
+  };
+  const group = (g, label) => {
+    const secs = visibleSections().filter((sec) => sec.group === g);
+    return secs.length ? `<p class="side-grp" id="side-${g}">${label}</p><ul aria-labelledby="side-${g}">${secs.map(link).join('')}</ul>` : '';
+  };
+  return group('year', editing ? `${editing} draft` : `This year (${state.config.event.year})`) + group('site', 'Whole site');
 }
 
 function render() {
   $('#who').textContent = `Signed in as @${state.user.login}`;
-  $('#draft').innerHTML = `<h2 id="draft-h" class="visually-hidden">Draft status</h2>${draftHtml()}`;
-  $('#year-switch').innerHTML = yearSwitchHtml();
-  $('#toc').innerHTML = visibleSections().map((s) => `<li><a href="#sec-${s.id}">${esc(s.title)}</a></li>`).join('');
-  $('#settings').innerHTML = visibleSections().map(sectionHtml).join('');
+  $('#draft').innerHTML = draftHtml();
+  if (PAGE === 'years') {
+    $('#settings').innerHTML = visibleSections().map(sectionHtml).join('');
+  } else {
+    const sec = currentSection();
+    $('#year-switch').innerHTML = yearSwitchHtml();
+    $('#side').innerHTML = sideHtml();
+    $('#page-h').textContent = sec.title;
+    document.title = `${sec.title} · Site settings · CommunityDays KC admin`;
+    $('#settings').innerHTML = sectionHtml(sec);
+  }
+  applyErrors();
 }
 
-// Re-render one list in place and move focus somewhere sensible.
+// Re-render the current section in place and move focus somewhere sensible.
 function rerenderList(path, focusId) {
-  const sec = SECTIONS.find((s) => s.fields?.some((fd) => path === fd.key || path.startsWith(`${fd.key}.`)));
-  const el = sec && document.getElementById(`sec-${sec.id}`);
-  if (el) el.outerHTML = sectionHtml(sec);
+  if (PAGE === 'years') render();
+  else {
+    $('#settings').innerHTML = sectionHtml(currentSection());
+    $('#side').innerHTML = sideHtml(); // counts may have changed
+    applyErrors();
+  }
   const target = focusId && document.getElementById(focusId);
   if (target) target.focus();
+}
+
+function setDirty() {
+  dirty = true;
+  const el = $('#save-state');
+  if (el && el.textContent !== 'You have unsaved changes.') el.textContent = 'You have unsaved changes.';
 }
 
 // ---------------------------------------------------------------- reading inputs
@@ -352,39 +422,76 @@ function readInput(el) {
     const parent = get(cfg, path.split('.').slice(0, -1).join('.'));
     if (parent) delete parent[path.split('.').at(-1)];
   } else set(cfg, path, v);
-  dirty = true;
+  setDirty();
 }
 
 function clearErrors() {
+  lastErrors = [];
   document.querySelectorAll('[aria-invalid="true"]').forEach((el) => el.removeAttribute('aria-invalid'));
   document.querySelectorAll('.field-err').forEach((el) => { el.hidden = true; el.textContent = ''; });
   $('#error-summary').hidden = true;
+  document.querySelectorAll('.side-err').forEach((el) => el.remove());
 }
 
-function showErrors(errors, heading) {
-  clearErrors();
-  const items = errors.map((e) => {
-    // Point at the field if it exists, else at the nearest list or section.
-    let path = e.path;
-    let el = document.getElementById(idOf(path));
-    while (!el && path.includes('.')) {
-      path = path.split('.').slice(0, -1).join('.');
-      el = document.getElementById(idOf(path));
-    }
-    const id = el ? el.id : '';
-    const errEl = el && document.getElementById(`${id}-err`);
+// The element an error belongs to: its field if it's on screen, else the nearest list.
+function errorTarget(errPath) {
+  let path = errPath;
+  let el = document.getElementById(idOf(path));
+  while (!el && path.includes('.')) {
+    path = path.split('.').slice(0, -1).join('.');
+    el = document.getElementById(idOf(path));
+  }
+  return el;
+}
+
+// Mark the fields on screen that have an error (called after every render).
+function applyErrors() {
+  for (const e of lastErrors) {
+    const el = errorTarget(e.path);
+    const errEl = el && document.getElementById(`${el.id}-err`);
     if (errEl) {
       errEl.textContent = e.message;
       errEl.hidden = false;
       el.setAttribute('aria-invalid', 'true');
     }
-    return `<li>${id ? `<a href="#${id}">${esc(e.path)}: ${esc(e.message)}</a>` : `${esc(e.path)}: ${esc(e.message)}`}</li>`;
+  }
+}
+
+function showErrors(errors, heading) {
+  clearErrors();
+  lastErrors = errors;
+  // Open every list item that holds an error, so its field can be marked.
+  for (const e of errors) {
+    const parts = e.path.split('.');
+    parts.forEach((part, i) => { if (/^\d+$/.test(part)) openItems.add(parts.slice(0, i + 1).join('.')); });
+  }
+  // Show the section with the first error, then list them all; each links to its field.
+  const first = PAGE === 'settings' && errors.map((e) => sectionOf(e.path)).find(Boolean);
+  if (first && first !== currentSection() && visibleSections().includes(first)) history.replaceState(null, '', `#${first.id}`);
+  render();
+  const items = errors.map((e) => {
+    const sec = PAGE === 'settings' && sectionOf(e.path);
+    const label = `${sec && sec !== currentSection() ? `${sec.title}: ` : ''}${e.path}: ${e.message}`;
+    return `<li>${sec || errorTarget(e.path) ? `<a href="#${sec ? sec.id : errorTarget(e.path).id}" data-err-path="${esc(e.path)}">${esc(label)}</a>` : esc(label)}</li>`;
   });
   const box = $('#error-summary');
   box.innerHTML = `<h2>${esc(heading)}</h2><ul>${items.join('')}</ul>`;
   box.hidden = false;
   box.focus();
 }
+
+// Error summary links: go to the error's section, then to its field.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('#error-summary a[data-err-path]');
+  if (!a) return;
+  e.preventDefault();
+  const sec = PAGE === 'settings' && sectionOf(a.dataset.errPath);
+  if (sec && sec !== currentSection()) {
+    history.pushState(null, '', `#${sec.id}`);
+    render();
+  }
+  errorTarget(a.dataset.errPath)?.focus();
+});
 
 // ---------------------------------------------------------------- actions
 async function load(message) {
@@ -501,7 +608,7 @@ form.addEventListener('input', (e) => {
     const order = get(cfg, fs.dataset.path) || [];
     const next = el.checked ? [...order.filter((s) => s !== el.value), el.value] : order.filter((s) => s !== el.value);
     set(cfg, fs.dataset.path, next);
-    dirty = true;
+    setDirty();
     return;
   }
   if (el.dataset.path) {
@@ -544,18 +651,25 @@ form.addEventListener('submit', (e) => {
 form.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.add) {
+  if (b.dataset.toggle) {
+    const key = b.dataset.toggle;
+    if (openItems.has(key)) openItems.delete(key);
+    else openItems.add(key);
+    rerenderList(key, b.id);
+  } else if (b.dataset.add) {
     const fd = findListField(b.dataset.add);
     const list = get(cfg, b.dataset.add) || set(cfg, b.dataset.add, []) || get(cfg, b.dataset.add);
     list.push(fd.blank());
-    dirty = true;
+    setDirty();
+    openItems.add(`${b.dataset.add}.${list.length - 1}`);
     rerenderList(b.dataset.add, `${idOf(b.dataset.add)}-${list.length - 1}-h`);
     announce(`${fd.item} ${list.length} added.`);
   } else if (b.dataset.remove) {
     const list = get(cfg, b.dataset.remove);
     const fd = findListField(b.dataset.remove);
     const [gone] = list.splice(Number(b.dataset.i), 1);
-    dirty = true;
+    setDirty();
+    closeUnder(b.dataset.remove);
     const next = Math.min(Number(b.dataset.i), list.length - 1);
     rerenderList(b.dataset.remove, next >= 0 ? `${idOf(b.dataset.remove)}-${next}-h` : null);
     announce(`Removed ${fd.title(gone)}. Save to the draft to keep this change.`);
@@ -564,7 +678,9 @@ form.addEventListener('click', (e) => {
     const i = Number(b.dataset.i);
     const j = i + Number(b.dataset.dir);
     [list[i], list[j]] = [list[j], list[i]];
-    dirty = true;
+    setDirty();
+    closeUnder(b.dataset.move);
+    openItems.add(`${b.dataset.move}.${j}`);
     rerenderList(b.dataset.move, `${idOf(b.dataset.move)}-${j}-h`);
     announce(`Moved to position ${j + 1}.`);
   } else if (b.id === 'import') importSessionize();
@@ -592,6 +708,10 @@ form.addEventListener('click', (e) => {
     });
   }
 });
+// Close the open items of a list (their positions just changed).
+function closeUnder(path) {
+  for (const key of [...openItems]) if (key.startsWith(`${path}.`)) openItems.delete(key);
+}
 function findListField(path) {
   const parts = path.split('.').filter((p) => !/^\d+$/.test(p));
   let fields = SECTIONS.flatMap((s) => s.fields || []);
@@ -611,7 +731,13 @@ document.addEventListener('click', (e) => {
   if (b.id === 'publish') confirmBox('draft-confirm', `Publish ${state.draft.ahead} change${state.draft.ahead === 1 ? '' : 's'} to the live site? It updates about 2 minutes later.`, 'Yes, publish', () => action('publish', {}, 'Publishing…'));
   if (b.id === 'discard') confirmBox('draft-confirm', 'Discard every unpublished change in the draft? This can’t be undone.', 'Yes, discard', () => action('discard', {}, 'Discarding…'));
 });
-$('#year-switch').addEventListener('change', (e) => {
+// Moving between sections keeps unsaved edits: they live in cfg until saved.
+window.addEventListener('hashchange', () => {
+  if (PAGE !== 'settings' || !state) return;
+  render();
+  $('#page-h').focus();
+});
+$('#year-switch')?.addEventListener('change', (e) => {
   if (e.target.name !== 'editing') return;
   if (dirty) {
     e.target.checked = false;

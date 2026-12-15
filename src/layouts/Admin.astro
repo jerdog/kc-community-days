@@ -2,10 +2,11 @@
 // Layout for /admin pages: not indexed, no public navigation.
 import '../styles/site.css';
 import '../styles/admin.css';
-// nav: which admin page this is ('settings' | 'submissions'); leave out on the sign-in page.
+// nav: which admin page this is ('settings' | 'years' | 'submissions'); leave out on the sign-in page.
 const { title, nav } = Astro.props;
 const links = [
   { id: 'settings', href: '/admin/', label: 'Site settings' },
+  { id: 'years', href: '/admin/years/', label: 'Years and backups' },
   { id: 'submissions', href: '/admin/submissions/', label: 'Form submissions' },
 ];
 ---

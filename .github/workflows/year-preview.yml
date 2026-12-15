@@ -1,0 +1,81 @@
+# Keeps the new-year preview (<branch>.preview.communitydays.info for `admin-next-year`)
+# on the latest site code. The admin page rebuilds that branch after each change to the
+# draft year, but a code change merged to main (a new page, a label, a fix) didn't reach
+# it until the next draft edit. This rebuilds it after every push to main while a draft
+# year exists, the same way the admin does: unpublished admin changes (admin-draft) on
+# top of main, then the switchover applied. Never merged.
+name: New-year preview
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: year-preview
+  cancel-in-progress: true
+
+env:
+  PREVIEW_BRANCH: admin-next-year
+  DRAFT_BRANCH: admin-draft
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Is there a draft year?
+        id: draft
+        run: |
+          if ls -d drafts/[0-9][0-9][0-9][0-9] >/dev/null 2>&1 || git ls-remote --exit-code --heads origin "$DRAFT_BRANCH" >/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No draft year, so no preview to rebuild."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.draft.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.draft.outputs.run == 'true'
+        run: npm ci
+      - name: Bring in unpublished admin changes
+        if: steps.draft.outputs.run == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$DRAFT_BRANCH" >/dev/null; then
+            git fetch origin "$DRAFT_BRANCH"
+            # Local only: admin-draft itself is never changed here.
+            if ! git merge --no-edit FETCH_HEAD; then
+              git merge --abort
+              echo "::warning::$DRAFT_BRANCH doesn't merge cleanly with main; the preview shows main's draft year only."
+            fi
+          fi
+      - name: Apply the switchover
+        id: switch
+        if: steps.draft.outputs.run == 'true'
+        run: |
+          if ! ls -d drafts/[0-9][0-9][0-9][0-9] >/dev/null 2>&1; then
+            echo "No drafts/<year>/ on main or in $DRAFT_BRANCH; nothing to preview."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          npm run switch-year
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+      - name: Check it builds
+        if: steps.switch.outputs.ok == 'true'
+        run: npm run build
+      - name: Push the preview branch
+        if: steps.switch.outputs.ok == 'true'
+        run: |
+          git add -A
+          git commit -m "Preview: the site after switching over to the draft year" -m "Built by the New-year preview workflow from main (and admin-draft, if any). Never merged."
+          git push --force origin "HEAD:refs/heads/$PREVIEW_BRANCH"

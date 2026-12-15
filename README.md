@@ -22,7 +22,7 @@ If `site.config.json` names a different Sessionize event than the imported data,
 
 ## Admin page (`/admin`)
 
-Organizers edit everything in `site.config.json` at **https://communitydays.jerdog.workers.dev/admin/**: event details, the call-for-speakers and registration switches, links, ticket tiers, the homepage community list, communities (with a live ribbon-contrast check), sponsors and logos, organizers and the menu. It can also import the program from Sessionize and start a new year (archiving the current one).
+Organizers edit everything in `site.config.json` at **https://communitydays.info/admin/**: event details, the call-for-speakers and registration switches, links, ticket tiers, the homepage community list, communities (with a live ribbon-contrast check), sponsors and logos, organizers and the menu. It can also import the program from Sessionize and start a new year (archiving the current one).
 
 - **Sign-in:** GitHub. Only accounts on the `ADMIN_USERS` allowlist that also have write access to this repository can sign in. With no allowlist, nobody can. The list is checked on every request, so removing someone locks them out immediately.
 - **Drafts:** every save is committed (with the admin's GitHub name) to the `admin-draft` branch, which Workers Builds turns into a preview. **Publish** merges the draft into `main`, which deploys the site; **Discard** deletes the draft.
@@ -32,8 +32,8 @@ Organizers edit everything in `site.config.json` at **https://communitydays.jerd
 ### One-time setup
 
 1. Create a GitHub OAuth app at **github.com → Settings → Developer settings → OAuth Apps → New OAuth App**:
-   - Homepage URL: `https://communitydays.jerdog.workers.dev`
-   - Authorization callback URL: `https://communitydays.jerdog.workers.dev/admin/auth/callback`
+   - Homepage URL: `https://communitydays.info`
+   - Authorization callback URL: `https://communitydays.info/admin/auth/callback`
 2. Put its **Client ID** in `wrangler.jsonc` → `vars.GITHUB_CLIENT_ID` (it isn't secret; already done).
 3. In Cloudflare: **Workers & Pages → communitydays → Settings → Variables and Secrets**, add two **Secrets**:
    - `GITHUB_CLIENT_SECRET`: generate one in the OAuth app
@@ -43,7 +43,13 @@ Organizers edit everything in `site.config.json` at **https://communitydays.jerd
    - `ADMIN_USERS`: who may use the admin, comma-separated, e.g. `296864, someorganizer`. Use numeric GitHub user IDs where you can; they stay the same if someone renames their account. To find someone's ID, open `https://api.github.com/users/<username>` and copy its `"id"`. Edit this list in the dashboard to add or remove admins; no deploy is needed. `keep_vars` in `wrangler.jsonc` stops deploys from deleting it.
 4. Deploy (push to `main`). Until all of these exist, `/admin` shows which ones are missing.
 
-When the site moves to `communitydays.info`, change `ADMIN_ORIGIN` and the OAuth app's URLs to match.
+The admin only answers on `ADMIN_ORIGIN` (`https://communitydays.info`). If the site's address ever changes, change `ADMIN_ORIGIN` and the OAuth app's URLs together.
+
+## Domain
+
+`communitydays.info` is a Cloudflare zone (DNS moved from Squarespace in December 2026). `routes` in `wrangler.jsonc` attaches the bare domain and `www` to the Worker as custom domains, so each deploy keeps their DNS records and certificates in place. Don't add other DNS records for those two names, or the deploy fails.
+
+`www` redirects to the bare domain with a Redirect Rule in the dashboard (**communitydays.info → Rules → Redirect Rules**, template "Redirect from WWW to root", 301, keep the path and query string). The domain sends and receives no email; its only mail record is the SPF `v=spf1 -all` TXT, which says so. Keep that record.
 
 ### Testing the admin locally
 

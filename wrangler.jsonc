@@ -16,7 +16,7 @@
   // deploys from deleting dashboard variables that aren't listed in this file.
   "keep_vars": true,
   "vars": {
-    "ADMIN_ORIGIN": "https://communitydays.jerdog.workers.dev",
+    "ADMIN_ORIGIN": "https://communitydays.info",
     "ADMIN_REPO": "jerdog/kc-community-days",
     "ADMIN_BRANCH": "main",
     "ADMIN_DRAFT_BRANCH": "admin-draft",
@@ -48,14 +48,17 @@
         "database_id": "f34fd501-609e-49ae-bf28-c55d6e2e497f"
       }
     ]
-  }
+  },
   // Optional: email organizers about each new sponsor inquiry (README, "Sponsor inquiry
   // emails"). Needs a sending domain onboarded to Cloudflare Email Service first. Then
   // uncomment this and set SPONSOR_ALERT_TO and SPONSOR_ALERT_FROM in the dashboard.
   // "send_email": [{ "name": "SPONSOR_ALERT" }],
-  // Once ready to cut over from Squarespace:
-  // "routes": [
-  //   { "pattern": "communitydays.info", "custom_domain": true },
-  //   { "pattern": "www.communitydays.info", "custom_domain": true }
-  // ]
+  // The site's own domain (the zone is on Cloudflare). Deploys create the DNS records and
+  // certificates; a deploy fails if another DNS record already uses either name. A Redirect
+  // Rule on the zone sends www to the bare domain (README, "Domain"). The workers.dev URL
+  // keeps working and branch previews stay on workers.dev.
+  "routes": [
+    { "pattern": "communitydays.info", "custom_domain": true },
+    { "pattern": "www.communitydays.info", "custom_domain": true }
+  ]
 }

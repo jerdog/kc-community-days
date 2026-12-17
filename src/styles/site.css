@@ -54,8 +54,8 @@ main:focus { outline: none }
 .site-top { background: var(--indigo); color: var(--white) }
 .site-top .in { display: flex; align-items: center; gap: 12px 28px; padding-block: 14px; flex-wrap: wrap }
 .mark { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: 20px; letter-spacing: -0.01em }
-.mark svg { width: 30px; height: 30px; color: var(--gold) }
-.fountain { fill: none; stroke: currentColor; stroke-linecap: round }
+.mark img { height: 44px; width: auto; margin-block: 2px }
+.fountain { fill: currentColor }
 .site-nav { margin-left: auto }
 .site-nav ul { display: flex; gap: 4px 22px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; font-weight: 700; font-size: 16px }
 .site-nav a { text-decoration: none; display: inline-block; padding-block: 8px; border-bottom: 3px solid transparent }
@@ -88,7 +88,7 @@ main:focus { outline: none }
 .hero { background: var(--indigo); color: var(--white); position: relative; overflow: hidden }
 .hero .in { position: relative; padding-block: 36px 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px 48px; align-items: end }
 .hero-fountain { position: absolute; right: -6%; top: -4%; width: min(62%, 640px); color: var(--gold); opacity: .28; pointer-events: none }
-.hero-fountain svg { width: 100%; height: auto; aspect-ratio: 1; stroke-width: .9 }
+.hero-fountain svg { width: 100%; height: auto }
 .when { font-family: var(--mono); font-size: 15px; display: flex; flex-wrap: wrap; gap: 4px 18px }
 .when b { color: var(--gold) }
 .hero h1 { font-weight: 900; font-stretch: 125%; font-size: clamp(40px, 7.4vw, 92px); line-height: .92; letter-spacing: -0.035em; margin: 14px 0 22px }

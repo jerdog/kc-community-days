@@ -1,6 +1,5 @@
 ---
 import '../styles/site.css';
-import Fountain from '../components/Fountain.astro';
 import Form from '../components/Form.astro';
 import SponsorLogos from '../components/SponsorLogos.astro';
 import { current as cur, previous, archives, site } from '../lib/years.js';
@@ -26,7 +25,9 @@ const footSponsorsLabel = footSponsors === y ? 'Made possible by' : `Thanks to o
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={metaDescription} />
-    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href={new URL(path, Astro.site)} />
     <meta property="og:site_name" content={event.name} />
     <meta property="og:title" content={pageTitle} />
@@ -43,7 +44,7 @@ const footSponsorsLabel = footSponsors === y ? 'Made possible by' : `Thanks to o
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-top on-dark">
       <div class="in">
-        <a class="mark" href="/"><Fountain />{event.name}</a>
+        <a class="mark" href="/"><img src="/images/brand/logo.webp" alt={event.name} width="928" height="188" /></a>
         <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
         <nav class="site-nav" id="site-nav" aria-label="Main">
           <ul>{nav.map((item) => <li><a href={item.href} aria-current={current(item.href)}>{item.label}</a></li>)}</ul>

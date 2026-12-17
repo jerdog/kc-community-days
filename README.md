@@ -89,6 +89,19 @@ The site can email organizers when a sponsor inquiry comes in, using [Cloudflare
 
 Each email's Reply-To is the person who asked, so replying goes straight to them, and it links to the admin page to mark the inquiry handled.
 
+### Emailing the signup list
+
+Organizers can email everyone who signed up for updates (the footer's "Get event updates" / "Hear about <next year> first" form) from **Form submissions → Email the signup list**: write a plain-text subject and message, send yourself a test, then **Send to N people**. Each copy ends with why they got it and their own unsubscribe link, and carries `List-Unsubscribe` headers so Gmail and others show a one-click Unsubscribe. Unsubscribing (`/api/unsubscribe`) marks the signup, which stays visible in the admin; signing up again puts them back on the list. Emails go out in batches of 25 and every send is recorded, so if Cloudflare's daily limit stops a big send, **Continue sending** later picks up where it stopped without emailing anyone twice.
+
+It uses [Cloudflare Email Service](https://developers.cloudflare.com/email-service/) and stays off (the admin shows these steps instead) until:
+
+1. The Cloudflare account is on the **Workers Paid** plan. On the Free plan, Email Service only sends to destination addresses you verify one by one, which doesn't work for a public list.
+2. `communitydays.info` is onboarded under **Compute → Email Service → Email Sending → Onboard Domain** (it adds the SPF/DKIM records itself because the zone is on Cloudflare).
+3. The `NEWS_MAIL` `send_email` binding in `wrangler.jsonc` is uncommented.
+4. **Workers & Pages → communitydays → Settings → Variables and Secrets** has Text variable `NEWS_FROM` (an address on the onboarded domain, e.g. `news@communitydays.info`). Optional: `NEWS_FROM_NAME` (default "CommunityDays KC") and `NEWS_REPLY_TO` (e.g. the organizers' contact address, so replies reach a person).
+
+New accounts start with a small daily sending quota that grows with good sending history. Unsubscribe links are signed with `SESSION_SECRET`; changing that secret breaks the links in emails already sent (people can still email the organizers or use the one-click header in newer emails).
+
 ## Starting a new year
 
 A new year is drafted next to the live one, then switched over when it's ready.

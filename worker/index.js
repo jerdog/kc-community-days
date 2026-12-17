@@ -1,4 +1,5 @@
 import { handleAdmin } from './admin/routes.js';
+import { checkUnsubscribe, unsubscribe } from './mailings.js';
 
 // Cloudflare Worker entry. Static pages are served from ./dist by the assets
 // binding; only /api/* reaches this code (see run_worker_first in wrangler.jsonc).
@@ -14,17 +15,36 @@ const json = (body, status = 200) =>
 
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+const page = (title, inner, status = 200) =>
+  new Response(
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)} · CommunityDays KC</title></head>` +
+      `<body style="font:18px/1.5 system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;color:#16153f"><main>${inner}</main></body></html>`,
+    { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } }
+  );
+
 function htmlPage(message, referer) {
   let back = '/';
   try {
     if (referer) back = new URL(referer).pathname;
   } catch {}
-  return new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CommunityDays KC</title></head>` +
-      `<body style="font:18px/1.5 system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;color:#16153f">` +
-      `<p role="status">${escapeHtml(message)}</p><p><a href="${escapeHtml(back)}">Go back</a></p></body></html>`,
-    { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } }
-  );
+  return page('Form sent', `<p role="status">${escapeHtml(message)}</p><p><a href="${escapeHtml(back)}">Go back</a></p>`);
+}
+
+// /api/unsubscribe?id=&t= from the link in every list email (worker/mailings.js).
+// GET asks for a click, so link scanners in mail filters can't unsubscribe anyone;
+// POST unsubscribes (the button on that page, and one-click List-Unsubscribe-Post).
+async function handleUnsubscribe(request, env) {
+  const url = new URL(request.url);
+  const btn = 'font:inherit;font-weight:700;padding:10px 18px;min-height:44px;background:#303086;color:#fff;border:0;border-radius:4px;cursor:pointer';
+  if (url.searchParams.get('test')) return page('Test email', '<h1>This was a test email</h1><p>The unsubscribe link only works in the real emails. Nothing changed.</p><p><a href="/">Go to the site</a></p>');
+  const row = await checkUnsubscribe(env, url.searchParams.get('id'), url.searchParams.get('t'));
+  if (!row) return page('Link not recognized', `<h1>That unsubscribe link didn't work</h1><p>It may have been cut off. Email <a href="mailto:communitydays@kcdc.info">communitydays@kcdc.info</a> and we'll take you off the list.</p>`, 400);
+  if (request.method === 'POST') {
+    await unsubscribe(env, row.id);
+    return page('Unsubscribed', `<h1>You're unsubscribed</h1><p role="status">${escapeHtml(row.email)} won't get CommunityDays KC updates any more. Changed your mind? Sign up again at the bottom of <a href="/">any page</a>.</p>`);
+  }
+  if (row.unsubscribed_at) return page('Unsubscribed', `<h1>You're already unsubscribed</h1><p>${escapeHtml(row.email)} isn't on the list. <a href="/">Go to the site</a></p>`);
+  return page('Unsubscribe', `<h1>Unsubscribe from CommunityDays KC updates?</h1><p>We'll stop emailing ${escapeHtml(row.email)} about the event.</p><form method="post"><button type="submit" style="${btn}">Unsubscribe</button></form><p><a href="/">Keep getting updates</a></p>`);
 }
 
 const clean = (v, max = MAX) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -73,7 +93,8 @@ const handlers = {
   async subscribe(data, env) {
     const email = clean(data.email, 254);
     if (!EMAIL_RE.test(email)) return json({ error: 'Enter a valid email address.' }, 400);
-    await env.DB.prepare('INSERT INTO subscribers (name, email) VALUES (?, ?) ON CONFLICT(email) DO NOTHING')
+    // Signing up again after unsubscribing puts you back on the list.
+    await env.DB.prepare('INSERT INTO subscribers (name, email) VALUES (?, ?) ON CONFLICT(email) DO UPDATE SET unsubscribed_at = NULL')
       .bind(clean(data.name, 200) || null, email)
       .run();
     return json({ ok: true, message: "You're on the list. We'll email you with event news." });
@@ -128,6 +149,14 @@ export default {
     if (/^\/admin(\/|$)/.test(new URL(request.url).pathname)) return handleAdmin(request, env);
     const { pathname } = new URL(request.url);
     const name = pathname.replace(/^\/api\//, '').replace(/\/$/, '');
+    if (name === 'unsubscribe' && ['GET', 'POST'].includes(request.method)) {
+      try {
+        return await handleUnsubscribe(request, env);
+      } catch (err) {
+        console.error('api/unsubscribe failed', err);
+        return page('Something went wrong', '<h1>Something went wrong</h1><p>Please try the link again, or email <a href="mailto:communitydays@kcdc.info">communitydays@kcdc.info</a>.</p>', 500);
+      }
+    }
     const handler = handlers[name];
 
     if (!handler) return json({ error: 'Not found' }, 404);

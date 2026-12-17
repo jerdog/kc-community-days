@@ -54,6 +54,10 @@
   // emails"). Needs a sending domain onboarded to Cloudflare Email Service first. Then
   // uncomment this and set SPONSOR_ALERT_TO and SPONSOR_ALERT_FROM in the dashboard.
   // "send_email": [{ "name": "SPONSOR_ALERT" }],
+  // Optional: email the "Stay informed" signup list from the admin Submissions page
+  // (README, "Emailing the signup list"). Same Email Service setup, then uncomment this
+  // (add it to the same send_email list if SPONSOR_ALERT is on) and set NEWS_FROM.
+  // "send_email": [{ "name": "NEWS_MAIL" }],
   // The site's own domain (the zone is on Cloudflare). Deploys create the DNS records and
   // certificates; a deploy fails if another DNS record already uses either name. A Redirect
   // Rule on the zone sends www to the bare domain (README, "Domain").

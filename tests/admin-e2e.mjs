@@ -237,6 +237,10 @@ await post('feedback', { event_year: 2026, name: 'This Year', content_rating: '5
 await page.getByRole('link', { name: 'Form submissions' }).click();
 await page.waitForURL(`${SITE}/admin/submissions/`);
 await page.waitForSelector('#sub-feedback table');
+await page.waitForSelector('#sub-email ol');
+check((await page.locator('#sub-email').textContent()).includes('Sending isn’t set up yet'), 'emailing the signup list shows its setup steps while NEWS_MAIL is off');
+const mailOff = await page.evaluate(async () => (await fetch('/admin/api/mailings', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': '1' }, body: JSON.stringify({ subject: 'S', body: 'B', expect: 1 }) })).status);
+check(mailOff === 400, 'sending to the list is refused while NEWS_MAIL is off');
 check((await page.locator('.admin-nav [aria-current="page"]').textContent()) === 'Form submissions', 'header nav marks the submissions page as current');
 await page.addScriptTag({ content: axeSource });
 const axeSubs = await page.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));

@@ -22,6 +22,7 @@ import { fetchOverview, fetchBios, assemble } from '../../src/lib/sessionize-imp
 import { checkBackup, backupFileName, summary } from '../../src/lib/backup.js';
 import { saveBackup, listBackups, getBackup, filesAt } from './backups.js';
 import * as submissions from './submissions.js';
+import * as mailings from '../mailings.js';
 
 const SESSION = 'cdkc_admin';
 const STATE = 'cdkc_oauth_state';
@@ -424,6 +425,33 @@ async function api(request, env, url, path, session) {
     const handled = body.handled !== false;
     if (!(await submissions.setHandled(env, Number(m[1]), handled, who))) return json({ error: 'That inquiry no longer exists.' }, 404);
     return json({ ok: true, message: handled ? `Inquiry #${m[1]} marked as handled.` : `Inquiry #${m[1]} marked as not handled.` });
+  }
+
+  // ---- Emailing the signup list (worker/mailings.js). D1 + Cloudflare Email Service only.
+  if (path === '/admin/api/mailings' && request.method === 'GET') {
+    const active = await env.DB.prepare('SELECT COUNT(*) AS n FROM subscribers WHERE unsubscribed_at IS NULL').first();
+    return json({ ok: true, ready: mailings.mailReady(env), from: env.NEWS_FROM || null, active: active.n, batch: mailings.BATCH, mailings: await mailings.listMailings(env) });
+  }
+  if ((path === '/admin/api/mailings' || path === '/admin/api/mailings/test') && request.method === 'POST') {
+    if (!mailings.mailReady(env)) throw new UserError('Email sending isn’t set up yet. See the setup steps on this page.');
+    const errors = mailings.checkDraft(body);
+    if (Object.keys(errors).length) throw new UserError('Fix the highlighted fields.', errors);
+    if (path.endsWith('/test')) {
+      const r = await mailings.sendTest(env, body);
+      if (!r.ok) throw new UserError(r.error, r.field ? { [r.field]: r.error } : undefined);
+      return json({ ok: true, message: `Test sent to ${body.to}. Check it arrived and reads right before sending to everyone.` });
+    }
+    const active = await env.DB.prepare('SELECT COUNT(*) AS n FROM subscribers WHERE unsubscribed_at IS NULL').first();
+    if (!active.n) throw new UserError('Nobody is on the list yet.');
+    if (Number(body.expect) !== active.n) throw new UserError(`The list changed: it now has ${active.n} people. Check the count and press Send again.`);
+    const id = await mailings.createMailing(env, body, who);
+    return json({ ok: true, id, message: `Email #${id} is ready for ${active.n} people. Sending…` });
+  }
+  if ((m = path.match(/^\/admin\/api\/mailings\/(\d+)\/send$/)) && request.method === 'POST') {
+    if (!mailings.mailReady(env)) throw new UserError('Email sending isn’t set up yet.');
+    const r = await mailings.sendBatch(env, Number(m[1]));
+    if (!r) return json({ error: 'That email no longer exists.' }, 404);
+    return json({ ok: true, ...r });
   }
 
   if (path === '/admin/api/publish' && request.method === 'POST') {

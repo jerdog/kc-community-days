@@ -242,6 +242,7 @@ Each of these is independent; include only what a site needs.
 - Public `/api/<form>` endpoints accept JSON or a plain form post (works without JavaScript, answering with a small HTML page), trim and cap every field, use a hidden honeypot field instead of a CAPTCHA, and insert into D1.
 - Admin side is a table-driven `KINDS` map `{ key: { title, table, columns, byYear? } }` giving counts, a capped list (500), CSV export (RFC 4180, with formula-injection guarding: prefix `= + - @ tab CR` with `'`), and a "handled" toggle with who/when.
 - Optional email alert on a new submission with Cloudflare Email Service (`send_email` binding), sent in `ctx.waitUntil`, never failing the form.
+- Optional mailing to a signup table (`worker/mailings.js`): the admin writes a plain-text email and sends a test; creating a mailing snapshots its recipients into a deliveries table, and the browser then drives `send` requests of 25 each. Each batch claims its rows in one `UPDATE … RETURNING` (no double sends), records sent/failed per address, and on service-level errors (daily limit, rate limit, setup) puts the rest back and stops, so "Continue sending" resumes later. Every copy has a per-person unsubscribe link signed with HMAC (`SESSION_SECRET`) plus `List-Unsubscribe` / `List-Unsubscribe-Post` headers; GET on the link asks, POST unsubscribes, so mail scanners can't unsubscribe anyone.
 
 ### Imports from an external source (site-specific)
 
@@ -264,6 +265,7 @@ All under `/admin/api/`, JSON in and out, writes require `x-admin: 1` + same ori
 | `POST discard` | delete draft |
 | `POST backups`, `GET backups/:id/download`, `POST backups/:id/restore`, `POST backups/restore-file` | backups |
 | `GET submissions`, `GET submissions/:kind[.csv]`, `POST submissions/:kind/:id/handled` | form submissions |
+| `GET mailings`, `POST mailings/test`, `POST mailings` (`expect` = list size the admin saw), `POST mailings/:id/send` | emailing the signup list |
 | `POST import/overview`, `POST import/bios`, `POST import/save` | external import (site-specific) |
 | `POST next-year`, `POST next-year/preview`, `POST next-year/delete`, `POST switch-year` | seasonal drafts (site-specific) |
 

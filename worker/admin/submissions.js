@@ -10,7 +10,7 @@ export const KINDS = {
   subscribers: {
     title: 'Stay informed signups',
     table: 'subscribers',
-    columns: ['id', 'created_at', 'name', 'email'],
+    columns: ['id', 'created_at', 'name', 'email', 'unsubscribed_at'],
   },
   feedback: {
     title: 'Feedback',
@@ -29,9 +29,11 @@ export async function summary(env) {
     env.DB.prepare('SELECT DISTINCT event_year AS y FROM feedback ORDER BY y DESC').all(),
   ]);
   const unhandled = await env.DB.prepare('SELECT COUNT(*) AS n FROM sponsor_inquiries WHERE handled_at IS NULL').first();
+  const unsubscribed = await env.DB.prepare('SELECT COUNT(*) AS n FROM subscribers WHERE unsubscribed_at IS NOT NULL').first();
   return {
     counts: Object.fromEntries(Object.keys(KINDS).map((key, i) => [key, counts[i].results[0].n])),
     unhandled: unhandled.n,
+    unsubscribed: unsubscribed.n,
     feedbackYears: years.results.map((r) => r.y),
   };
 }

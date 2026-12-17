@@ -3,29 +3,25 @@
     "name": "CommunityDays KC",
     "tagline": "Kansas City's meetups, under one roof.",
     "description": "CommunityDays KC is a two-day event celebrating the strength and diversity of Kansas City's tech community. It brings the city's meetup groups together to collaborate on content and build community.",
-    "year": 2027,
-    "start": "2027-05-20",
-    "end": "2027-05-21",
+    "year": 2026,
+    "start": "2026-05-28",
+    "end": "2026-05-29",
     "timezone": "America/Chicago",
     "venue": {
-      "host": "TBA",
-      "name": "",
-      "street": "",
-      "city": "",
-      "mapUrl": null
+      "host": "Lifted Logic",
+      "name": "Bel Air Building",
+      "street": "5600 W 95th St",
+      "city": "Overland Park, KS",
+      "mapUrl": "https://maps.google.com/?q=5600+W+95th+St,+Overland+Park,+KS"
     }
   },
-  "features": {
-    "callForSpeakers": false,
-    "registration": false,
-    "program": true,
-    "speakers": true
-  },
-  "homepage": {
-    "mode": "auto"
+  "links": {
+    "tickets": "https://ti.to/kansas-city-developers-conference/communitydays-kc-2026",
+    "prospectus": "/files/CommunityDays-2026-Sponsor-Prospectus.pdf",
+    "callForSpeakers": null
   },
   "sessionize": {
-    "eventId": null
+    "eventId": "295atto3"
   },
   "tickets": {
     "note": "One badge covers both days and every room.",
@@ -33,7 +29,7 @@
       {
         "name": "Early-bird",
         "price": 60,
-        "until": "2027-04-27"
+        "until": "2026-04-27"
       },
       {
         "name": "Full price",
@@ -51,8 +47,7 @@
       "name": "Agile KC",
       "slug": "agile-kc",
       "tag": "Agile KC",
-      "color": "#00687a",
-      "show": false
+      "color": "#00687a"
     },
     {
       "name": "Data Science KC",
@@ -60,8 +55,7 @@
       "tag": "Data Science KC",
       "color": "#0b6e4f",
       "url": "https://datasciencekc.org/",
-      "logo": "/images/groups/data-science-kc.webp",
-      "show": false
+      "logo": "/images/groups/data-science-kc.webp"
     },
     {
       "name": "DevOpsDays KC",
@@ -69,15 +63,13 @@
       "tag": "DevOpsDays KC",
       "color": "#b3261e",
       "url": "https://www.meetup.com/devops-kansas-city/",
-      "logo": "/images/groups/devopsdays-kc.webp",
-      "show": false
+      "logo": "/images/groups/devopsdays-kc.webp"
     },
     {
       "name": "GDG KC",
       "slug": "gdg-kc",
       "tag": "GDG KC",
-      "color": "#4d5e10",
-      "show": false
+      "color": "#4d5e10"
     },
     {
       "name": "Global AI KC",
@@ -85,22 +77,19 @@
       "tag": "Global AI KC",
       "color": "#1d5bb8",
       "url": "https://globalai.community/chapters/kansas-city/",
-      "logo": "/images/groups/global-ai-kc.webp",
-      "show": false
+      "logo": "/images/groups/global-ai-kc.webp"
     },
     {
       "name": "IIBA Kansas City",
       "slug": "iiba-kc",
       "tag": "IIBA Kansas City",
-      "color": "#8e1f5f",
-      "show": false
+      "color": "#8e1f5f"
     },
     {
       "name": "KC AI Club",
       "slug": "kc-ai-club",
       "tag": "KC AI Club",
-      "color": "#3b4a6b",
-      "show": false
+      "color": "#3b4a6b"
     },
     {
       "name": "KC Data Professionals",
@@ -108,8 +97,7 @@
       "tag": "KC Data Professionals",
       "color": "#2e6b30",
       "url": "https://kcdataprofessionals.org/",
-      "logo": "/images/groups/kc-data-professionals.webp",
-      "show": false
+      "logo": "/images/groups/kc-data-professionals.webp"
     },
     {
       "name": "KC Postgres",
@@ -117,8 +105,7 @@
       "tag": "KC Postgres",
       "color": "#6d4c2f",
       "url": "https://www.meetup.com/kansas-city-postgres-user-group/",
-      "logo": "/images/groups/kc-postgres.png",
-      "show": false
+      "logo": "/images/groups/kc-postgres.png"
     },
     {
       "name": "KC Tech Enthusiasts",
@@ -126,15 +113,13 @@
       "tag": "KC Tech Enthusiasts",
       "color": "#7a4a8c",
       "url": "https://kctechenthusiasts.com/",
-      "logo": "/images/groups/kc-tech-enthusiasts.png",
-      "show": false
+      "logo": "/images/groups/kc-tech-enthusiasts.png"
     },
     {
       "name": "KCDNUG",
       "slug": "kcdnug",
       "tag": "KCDNUG",
-      "color": "#5b2a9e",
-      "show": false
+      "color": "#5b2a9e"
     },
     {
       "name": "KCJUG",
@@ -143,8 +128,7 @@
       "tag": "KCJUG",
       "color": "#a34700",
       "url": "https://www.meetup.com/kansascityjug",
-      "logo": "/images/groups/kcjug.png",
-      "show": false
+      "logo": "/images/groups/kcjug.png"
     }
   ],
   "sponsors": [
@@ -154,32 +138,40 @@
       "gold": true,
       "ribbon": "#7a5a00",
       "hero": true,
-      "items": []
+      "items": [
+        {
+          "name": "groundcover",
+          "logo": "/images/sponsors/groundcover.png",
+          "url": "https://www.groundcover.com/"
+        },
+        {
+          "name": "USDA",
+          "logo": "/images/sponsors/usda.webp",
+          "url": "https://www.usda.gov/"
+        }
+      ]
     },
     {
       "tier": "Bronze",
       "badge": "BRONZE SPONSOR",
       "ribbon": "#8a4b20",
-      "items": []
-    },
-    {
-      "tier": "Silver",
-      "badge": "SILVER SPONSOR",
-      "ribbon": "#c6c6c8",
-      "items": [],
-      "text": "dark",
-      "hero": true
+      "items": [
+        {
+          "name": "Vindex",
+          "logo": "/images/sponsors/vindex.png"
+        }
+      ]
     },
     {
       "tier": "Community partner",
       "badge": "PARTNER",
       "ribbon": "#303086",
-      "items": []
+      "items": [
+        {
+          "name": "Surya Consulting",
+          "logo": "/images/sponsors/surya-consulting.png"
+        }
+      ]
     }
-  ],
-  "links": {
-    "tickets": "https://ti.to/kansas-city-developers-conference/communitydays-kc-2027",
-    "prospectus": "https://docs.google.com/document/d/e/2PACX-1vRFZyO-2VICKzEUuUsvKGpm1ffCB3MG_oNxzZuJ6YDW6or3omPK0Xsv8ikNP-ZhZ97LOF6vaGatTmYA/pub",
-    "callForSpeakers": "https://sessionize.com/communitydays-kc-2027"
-  }
+  ]
 }

@@ -3,21 +3,21 @@
     "name": "CommunityDays KC",
     "tagline": "Kansas City's meetups, under one roof.",
     "description": "CommunityDays KC is a two-day event celebrating the strength and diversity of Kansas City's tech community. It brings the city's meetup groups together to collaborate on content and build community.",
-    "year": 2026,
-    "start": "2026-05-28",
-    "end": "2026-05-29",
+    "year": 2027,
+    "start": "2027-05-20",
+    "end": "2027-05-21",
     "timezone": "America/Chicago",
     "venue": {
-      "host": "Lifted Logic",
-      "name": "Bel Air Building",
-      "street": "5600 W 95th St",
-      "city": "Overland Park, KS",
-      "mapUrl": "https://maps.google.com/?q=5600+W+95th+St,+Overland+Park,+KS"
+      "host": "TBA",
+      "name": "",
+      "street": "",
+      "city": "",
+      "mapUrl": null
     }
   },
   "features": {
     "callForSpeakers": false,
-    "registration": true,
+    "registration": false,
     "program": true,
     "speakers": true
   },
@@ -25,14 +25,14 @@
     "mode": "auto"
   },
   "links": {
-    "tickets": "https://ti.to/kansas-city-developers-conference/communitydays-kc-2026",
-    "prospectus": "/files/CommunityDays-2026-Sponsor-Prospectus.pdf",
-    "callForSpeakers": null,
+    "tickets": "https://ti.to/kansas-city-developers-conference/communitydays-kc-2027",
+    "prospectus": "https://docs.google.com/document/d/e/2PACX-1vRFZyO-2VICKzEUuUsvKGpm1ffCB3MG_oNxzZuJ6YDW6or3omPK0Xsv8ikNP-ZhZ97LOF6vaGatTmYA/pub",
+    "callForSpeakers": "https://sessionize.com/communitydays-kc-2027",
     "contactEmail": "communitydays@kcdc.info",
     "conductEmail": "staff@kcdc.info"
   },
   "sessionize": {
-    "eventId": "295atto3"
+    "eventId": null
   },
   "tickets": {
     "note": "One badge covers both days and every room.",
@@ -40,7 +40,7 @@
       {
         "name": "Early-bird",
         "price": 60,
-        "until": "2026-04-27"
+        "until": "2027-04-27"
       },
       {
         "name": "Full price",
@@ -82,7 +82,8 @@
       "name": "Agile KC",
       "slug": "agile-kc",
       "tag": "Agile KC",
-      "color": "#00687a"
+      "color": "#00687a",
+      "show": false
     },
     {
       "name": "Data Science KC",
@@ -90,7 +91,8 @@
       "tag": "Data Science KC",
       "color": "#0b6e4f",
       "url": "https://datasciencekc.org/",
-      "logo": "/images/groups/data-science-kc.webp"
+      "logo": "/images/groups/data-science-kc.webp",
+      "show": false
     },
     {
       "name": "DevOpsDays KC",
@@ -98,13 +100,15 @@
       "tag": "DevOpsDays KC",
       "color": "#b3261e",
       "url": "https://www.meetup.com/devops-kansas-city/",
-      "logo": "/images/groups/devopsdays-kc.webp"
+      "logo": "/images/groups/devopsdays-kc.webp",
+      "show": false
     },
     {
       "name": "GDG KC",
       "slug": "gdg-kc",
       "tag": "GDG KC",
-      "color": "#4d5e10"
+      "color": "#4d5e10",
+      "show": false
     },
     {
       "name": "Global AI KC",
@@ -112,19 +116,22 @@
       "tag": "Global AI KC",
       "color": "#1d5bb8",
       "url": "https://globalai.community/chapters/kansas-city/",
-      "logo": "/images/groups/global-ai-kc.webp"
+      "logo": "/images/groups/global-ai-kc.webp",
+      "show": false
     },
     {
       "name": "IIBA Kansas City",
       "slug": "iiba-kc",
       "tag": "IIBA Kansas City",
-      "color": "#8e1f5f"
+      "color": "#8e1f5f",
+      "show": false
     },
     {
       "name": "KC AI Club",
       "slug": "kc-ai-club",
       "tag": "KC AI Club",
-      "color": "#3b4a6b"
+      "color": "#3b4a6b",
+      "show": false
     },
     {
       "name": "KC Data Professionals",
@@ -132,7 +139,8 @@
       "tag": "KC Data Professionals",
       "color": "#2e6b30",
       "url": "https://kcdataprofessionals.org/",
-      "logo": "/images/groups/kc-data-professionals.webp"
+      "logo": "/images/groups/kc-data-professionals.webp",
+      "show": false
     },
     {
       "name": "KC Postgres",
@@ -140,7 +148,8 @@
       "tag": "KC Postgres",
       "color": "#6d4c2f",
       "url": "https://www.meetup.com/kansas-city-postgres-user-group/",
-      "logo": "/images/groups/kc-postgres.png"
+      "logo": "/images/groups/kc-postgres.png",
+      "show": false
     },
     {
       "name": "KC Tech Enthusiasts",
@@ -148,13 +157,15 @@
       "tag": "KC Tech Enthusiasts",
       "color": "#7a4a8c",
       "url": "https://kctechenthusiasts.com/",
-      "logo": "/images/groups/kc-tech-enthusiasts.png"
+      "logo": "/images/groups/kc-tech-enthusiasts.png",
+      "show": false
     },
     {
       "name": "KCDNUG",
       "slug": "kcdnug",
       "tag": "KCDNUG",
-      "color": "#5b2a9e"
+      "color": "#5b2a9e",
+      "show": false
     },
     {
       "name": "KCJUG",
@@ -163,7 +174,8 @@
       "tag": "KCJUG",
       "color": "#a34700",
       "url": "https://www.meetup.com/kansascityjug",
-      "logo": "/images/groups/kcjug.png"
+      "logo": "/images/groups/kcjug.png",
+      "show": false
     }
   ],
   "sponsors": [
@@ -173,40 +185,27 @@
       "gold": true,
       "ribbon": "#7a5a00",
       "hero": true,
-      "items": [
-        {
-          "name": "groundcover",
-          "logo": "/images/sponsors/groundcover.png",
-          "url": "https://www.groundcover.com/"
-        },
-        {
-          "name": "USDA",
-          "logo": "/images/sponsors/usda.webp",
-          "url": "https://www.usda.gov/"
-        }
-      ]
+      "items": []
     },
     {
       "tier": "Bronze",
       "badge": "BRONZE SPONSOR",
       "ribbon": "#8a4b20",
-      "items": [
-        {
-          "name": "Vindex",
-          "logo": "/images/sponsors/vindex.png"
-        }
-      ]
+      "items": []
+    },
+    {
+      "tier": "Silver",
+      "badge": "SILVER SPONSOR",
+      "ribbon": "#c6c6c8",
+      "items": [],
+      "text": "dark",
+      "hero": true
     },
     {
       "tier": "Community partner",
       "badge": "PARTNER",
       "ribbon": "#303086",
-      "items": [
-        {
-          "name": "Surya Consulting",
-          "logo": "/images/sponsors/surya-consulting.png"
-        }
-      ]
+      "items": []
     }
   ],
   "team": [

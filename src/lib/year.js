@@ -59,6 +59,10 @@ function mergeDuplicateSpeakers(data) {
   return { ...data, speakers, sessions };
 }
 
+// Label for the homepage button that opens the full community list on phones. `from` is the
+// year whose communities are listed: y itself, or the previous year until y has its own.
+export const showCommunitiesLabel = (y, from, count) => (from.year === y.year ? `Show all ${count} communities` : `Show ${from.year} communities`);
+
 /**
  * @param {object} config   one year's settings (shape of site.config.json)
  * @param {object} raw      that year's sessionize.json, or null

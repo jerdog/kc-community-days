@@ -83,7 +83,7 @@
       "slug": "agile-kc",
       "tag": "Agile KC",
       "color": "#00687a",
-      "show": false
+      "show": true
     },
     {
       "name": "Data Science KC",
@@ -92,7 +92,7 @@
       "color": "#0b6e4f",
       "url": "https://datasciencekc.org/",
       "logo": "/images/groups/data-science-kc.webp",
-      "show": false
+      "show": true
     },
     {
       "name": "DevOpsDays KC",
@@ -101,14 +101,14 @@
       "color": "#b3261e",
       "url": "https://www.meetup.com/devops-kansas-city/",
       "logo": "/images/groups/devopsdays-kc.webp",
-      "show": false
+      "show": true
     },
     {
       "name": "GDG KC",
       "slug": "gdg-kc",
       "tag": "GDG KC",
       "color": "#4d5e10",
-      "show": false
+      "show": true
     },
     {
       "name": "Global AI KC",
@@ -117,21 +117,21 @@
       "color": "#1d5bb8",
       "url": "https://globalai.community/chapters/kansas-city/",
       "logo": "/images/groups/global-ai-kc.webp",
-      "show": false
+      "show": true
     },
     {
       "name": "IIBA Kansas City",
       "slug": "iiba-kc",
       "tag": "IIBA Kansas City",
       "color": "#8e1f5f",
-      "show": false
+      "show": true
     },
     {
       "name": "KC AI Club",
       "slug": "kc-ai-club",
       "tag": "KC AI Club",
       "color": "#3b4a6b",
-      "show": false
+      "show": true
     },
     {
       "name": "KC Data Professionals",
@@ -140,7 +140,7 @@
       "color": "#2e6b30",
       "url": "https://kcdataprofessionals.org/",
       "logo": "/images/groups/kc-data-professionals.webp",
-      "show": false
+      "show": true
     },
     {
       "name": "KC Postgres",
@@ -149,7 +149,7 @@
       "color": "#6d4c2f",
       "url": "https://www.meetup.com/kansas-city-postgres-user-group/",
       "logo": "/images/groups/kc-postgres.png",
-      "show": false
+      "show": true
     },
     {
       "name": "KC Tech Enthusiasts",
@@ -158,14 +158,14 @@
       "color": "#7a4a8c",
       "url": "https://kctechenthusiasts.com/",
       "logo": "/images/groups/kc-tech-enthusiasts.png",
-      "show": false
+      "show": true
     },
     {
       "name": "KCDNUG",
       "slug": "kcdnug",
       "tag": "KCDNUG",
       "color": "#5b2a9e",
-      "show": false
+      "show": true
     },
     {
       "name": "KCJUG",
@@ -175,7 +175,7 @@
       "color": "#a34700",
       "url": "https://www.meetup.com/kansascityjug",
       "logo": "/images/groups/kcjug.png",
-      "show": false
+      "show": true
     }
   ],
   "sponsors": [

@@ -164,7 +164,8 @@
       "name": "KCDNUG",
       "slug": "kcdnug",
       "tag": "KCDNUG",
-      "color": "#5b2a9e"
+      "color": "#5b2a9e",
+      "show": false
     },
     {
       "name": "KCJUG",
@@ -173,7 +174,8 @@
       "tag": "KCJUG",
       "color": "#a34700",
       "url": "https://www.meetup.com/kansascityjug",
-      "logo": "/images/groups/kcjug.png"
+      "logo": "/images/groups/kcjug.png",
+      "show": false
     }
   ],
   "sponsors": [

@@ -2,8 +2,11 @@
 import Base from '../layouts/Base.astro';
 import Form from '../components/Form.astro';
 import Soon from '../components/Soon.astro';
+import NewTab from '../components/NewTab.astro';
 import { current, previous, communitiesFor } from '../lib/years.js';
 const { event } = current;
+// The prospectus can be a PDF or a web page (such as a published Google Doc); label it as what it is.
+const prospectusIsPdf = /\.pdf($|[?#])/i.test(event.prospectusUrl || '');
 const groupCount = communitiesFor(current)?.communities.length || 0;
 // Until this year's sponsors are added, show last year's (labelled).
 const shown = current.hasSponsors ? current : previous?.hasSponsors ? previous : null;
@@ -13,7 +16,7 @@ const sponsors = shown?.sponsors || [];
   <header class="page-head on-dark"><div class="in">
     <h1>Sponsor</h1>
     <p>Put your company in front of {groupCount > 1 ? `${groupCount} ` : ''}Kansas City tech communities at once.</p>
-    <p><a class="btn gold" href={event.prospectusUrl}>Download the prospectus<span class="visually-hidden"> (PDF)</span></a></p>
+    <p><NewTab class="btn gold" href={event.prospectusUrl}>{prospectusIsPdf ? <>Download the prospectus<span class="visually-hidden"> (PDF)</span></> : 'Read the prospectus'}</NewTab></p>
   </div></header>
 
   <section class="sec" aria-labelledby="thanks-h"><div class="in">
@@ -35,7 +38,7 @@ const sponsors = shown?.sponsors || [];
   <section class="sec" aria-labelledby="ask-h"><div class="in two">
     <div class="prose">
       <h2 id="ask-h" style="font-size:clamp(30px,4vw,44px);font-weight:900;font-stretch:118%;margin-top:0">Talk to us about sponsoring</h2>
-      <p>Tell us a little about your company and an organizer will reach out with options. The <a href={event.prospectusUrl}>sponsor prospectus (PDF)</a> has the full details.</p>
+      <p>Tell us a little about your company and an organizer will reach out with options. The <NewTab href={event.prospectusUrl}>sponsor prospectus{prospectusIsPdf && ' (PDF)'}</NewTab> has the full details.</p>
     </div>
     <Form endpoint="sponsor-inquiry" submitLabel="Send">
       <label><span>Your name <span class="req">(required)</span></span><input name="name" required autocomplete="name" /></label>

@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // A tiny in-memory stand-in for github.com + api.github.com, for testing the admin page
 // locally (`node tests/mock-github.mjs`, then `wrangler dev` with GITHUB_API/GITHUB_WEB
-// pointed at it). Seeded from this checkout's site.config.json, sessionize.json and archive/.
+// pointed at it). Seeded with a fixed 2026 site (tests/fixtures/ and the archived 2026
+// Sessionize data), not the live settings, so publishing from the admin can't break the test.
 //
 // OAuth: /login/oauth/authorize?...&login=<code> redirects back with code=<code>.
 //   "admin" (id 1001) has push access, "viewer" (1002) doesn't, "outsider" (1003) has push
 //   access but isn't on the test ADMIN_USERS allowlist.
 import { createServer } from 'node:http';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 
@@ -51,10 +52,11 @@ const ancestors = (s) => {
 
 // Seed
 const seed = new Map();
-for (const p of ['site.config.json', 'src/data/sessionize.json']) seed.set(p, putBlob(Buffer.from(await readFile(resolve(root, p))).toString('base64')));
-for (const y of await readdir(resolve(root, 'archive')).catch(() => [])) {
-  for (const f of await readdir(resolve(root, 'archive', y))) seed.set(`archive/${y}/${f}`, putBlob(Buffer.from(await readFile(resolve(root, 'archive', y, f))).toString('base64')));
-}
+const seedFiles = {
+  'site.config.json': 'tests/fixtures/site.config.2026.json',
+  'src/data/sessionize.json': 'archive/2026/sessionize.json',
+};
+for (const [path, from] of Object.entries(seedFiles)) seed.set(path, putBlob((await readFile(resolve(root, from))).toString('base64')));
 refs.set('main', putCommit({ tree: putTree(seed), parents: [], message: 'seed' }));
 
 const send = (res, status, body, headers = {}) => {

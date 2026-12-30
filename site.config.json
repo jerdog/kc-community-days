@@ -8,11 +8,11 @@
     "end": "2027-05-21",
     "timezone": "America/Chicago",
     "venue": {
-      "host": "TBA",
-      "name": "",
-      "street": "",
-      "city": "",
-      "mapUrl": null
+      "host": "Rockhurst University",
+      "name": "Pedro Arrupe, S.J., Hall",
+      "street": "5351 Forest Ave",
+      "city": "Kansas City, MO 64110",
+      "mapUrl": "https://maps.app.goo.gl/q567T6A7obCKzTbh6"
     }
   },
   "features": {
